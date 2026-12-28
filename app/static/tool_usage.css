@@ -1,0 +1,36 @@
+.tool-review{max-width:1360px;margin:auto;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tool-summary{display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr;gap:10px;margin:14px 0}
+.tool-review .tool-summary .panel{margin:0;min-width:0}
+.tool-summary strong{font-size:1.55rem;display:block;margin-top:5px}
+.tool-review form label{display:block;min-width:0;max-width:100%}
+.tool-review form :is(select,input){display:block;min-width:0;max-width:100%;width:100%;margin-top:5px}
+.tool-review .tool-period,.tool-period form{display:flex;flex-wrap:wrap;align-items:end;gap:9px;min-width:0}
+.tool-review .tool-period{gap:14px 28px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.tool-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:15px}
+.tool-bars{margin:1em 0;display:grid;gap:10px;max-width:790px}
+.tool-bars div{display:grid;align-items:center;grid-template-columns:6.3rem minmax(0,1fr)}
+.tool-bars dd{margin:0;display:flex;gap:15px;align-items:center}
+.tool-bars progress{accent-color:#16988c;width:100%;height:16px}
+.tool-bars b{min-width:3em;text-align:right}
+.tool-scroll{overflow:auto}
+.tool-scroll :is(td,th){text-align:right;min-width:5.1em;white-space:normal}
+.tool-scroll th:first-child{min-width:10rem;text-align:left}
+.tool-scroll td{white-space:nowrap}
+.tool-scroll thead th{word-break:normal;overflow-wrap:normal}
+.tool-scroll th:first-child{overflow-wrap:anywhere}
+.tool-bars div:nth-child(2) progress{accent-color:#548de6}
+.tool-bars div:nth-child(3) progress{accent-color:#ca5555}
+.tool-bars div:nth-child(4) progress{accent-color:#db9a27}
+.tool-review .actions{gap:10px 16px}
+@media(max-width:1024px){.tool-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.tool-filters{grid-template-columns:1fr}}
+@media(max-width:1024px){.tool-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.tool-summary{grid-template-columns:1fr}}
+@media print{
+ .tool-review .print-hide{display:none}
+ .tool-scroll{overflow:visible}
+ .tool-scroll table{table-layout:fixed;width:100%;min-width:0}
+ .tool-scroll :is(td,th),.tool-scroll th:first-child{min-width:0;padding:3px;white-space:normal;font-size:8pt;overflow-wrap:anywhere}
+ .tool-scroll th:first-child{width:18%}
+ .tool-review tr{break-inside:avoid}
+}

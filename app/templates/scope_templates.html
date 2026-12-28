@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block content %}
+<a href="/admin">Back to administration</a>
+<h1>Legal scope templates</h1>
+<p>Templates are checklists. They do not authorize an examination or change earlier reviews.</p>
+{% if not source %}
+<section class="panel">
+  <h2>Available templates</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Name</th><th>Version</th><th>Categories</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for t in rows %}
+        <tr>
+          <td>
+            <details class="no-border">
+              <summary>{{ t.name }}</summary>
+              <ol>{% for x in t.definition.categories %}<li>{{ x }}</li>{% endfor %}</ol>
+              <p><strong>Acquisition</strong> {{ t.definition.acquisition|join(' · ') or 'None' }}</p>
+              <p><strong>Restrictions</strong> {{ t.definition.restrictions|join(' · ') or 'None' }}</p>
+            </details>
+          </td>
+          <td>{{ t.version }}</td><td>{{ t.definition.categories|length }}</td>
+          <td>{{ 'Active' if t.active else 'Retired' }}</td>
+          <td>
+            <div class="actions">
+              <form method="get" action="/admin/scope-templates">
+                <button type="submit" name="copy_from" value="{{ t.id }}"
+                        aria-label="Duplicate / Create New Version of {{ t.name }}, version {{ t.version }}">Duplicate / Create New Version</button>
+              </form>
+              <form method="post" action="/admin/scope-templates/{{ t.id }}/toggle">
+                <input type="hidden" name="csrf" value="{{ s.csrf }}">
+                <button type="submit">{{ 'Retire' if t.active else 'Activate' }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+<section class="panel">
+  {% if source %}
+    <h2>Duplicate / Create New Version</h2>
+    <p>Copy of <strong>{{ source.name }} · v{{ source.version }}</strong>{% if not source.active %} (retired){% endif %}. Nothing has been saved.</p>
+    <p>Keep the exact name to create the next version. Use a new, unused name to start a separate template at version 1. Saving keeps the original version and its status unchanged.</p>
+  {% else %}
+    <h2>Create template / new version</h2>
+    <p>Enter a new name to start version 1. An existing name creates its next version. To reuse a checklist, choose <strong>Duplicate / Create New Version</strong> above.</p>
+  {% endif %}
+  <p class="muted">Enter one item per line, up to 200 characters each. The app adds numbering in the order shown.</p>
+  <form method="post" action="/admin/scope-templates">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <label>Template name
+      <input name="name" required maxlength="120" list="scope-template-names" value="{{ source.name if source else '' }}">
+    </label>
+    <datalist id="scope-template-names">
+      {% for t in rows|unique(attribute='name', case_sensitive=true) %}<option value="{{ t.name }}"></option>{% endfor %}
+    </datalist>
+    <div class="formgrid compact">
+      <label>Data categories (1–40)<textarea name="categories" required rows="12" maxlength="9000">{{ source.definition.categories|join('\n') if source else '' }}</textarea></label>
+      <label>Acquisition provisions (0–15)<textarea name="acquisition" rows="12" maxlength="3200">{{ source.definition.acquisition|join('\n') if source else '' }}</textarea></label>
+      <label>Restrictions (0–15)<textarea name="restrictions" rows="12" maxlength="3200">{{ source.definition.restrictions|join('\n') if source else '' }}</textarea></label>
+    </div>
+    <div class="actions">
+      <button class="primary" type="submit">Create version</button>
+      {% if source %}<a class="button" href="/admin/scope-templates">Cancel</a>{% endif %}
+    </div>
+  </form>
+</section>
+{% endblock %}

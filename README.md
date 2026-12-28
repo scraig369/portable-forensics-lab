@@ -1,0 +1,45 @@
+# Portable Forensics Lab
+
+**Beta 1 · Fictional training records only**
+
+A browser-based lab workspace for following a practice case from intake through custody, acquisition, examination, bench notes, reporting and release. The host runs the application and owns the database. Workstations use their browsers.
+
+## Choose your setup
+
+| Lab setup | Choose | Database | Case files | Open the app |
+|---|---|---|---|---|
+| One computer | 1 · solo | Local | Local | http://127.0.0.1:8843 |
+| One computer plus a NAS | 2 · nas | Local | Dedicated mounted folder | http://127.0.0.1:8843 |
+| Several workstations plus a NAS | 3 · shared | One host | Dedicated mounted folder | HTTPS on your host's name, port 8843 |
+
+Install **one host** per lab. Use a new installation with empty storage. Keep the single SQLite database on that host. Never open a shared SQLite file from multiple workstations. The host can be a computer or a Linux NAS that can run the container and provide local storage. A storage-only NAS needs a separate host.
+
+## Quick start on a Windows PC
+
+1. Extract the ZIP to a new local folder. Open the extracted folder. Keep the files together.
+2. For the Windows launcher, start Docker Desktop with Linux containers and Docker Compose v2. This path targets x86-64. The first build needs Internet access to the Python image and pinned Python packages. Linux and WSL users can also use the [native setup](INSTALL.md#native-linux-or-wsl).
+3. Optional branding goes in `private/logo.png` before setup. Supply a still PNG under 4 MB. Without one, the app builds a badge from the first four characters of your short code.
+4. For either NAS choice, complete [the storage steps](INSTALL.md#mounted-storage) first. For multiple workstations also complete [the shared HTTPS steps](INSTALL.md#shared-https).
+5. Double-click **Start-Lab.cmd**. Choose the installation mode, then **1 · Install or start**. Keep this window open during the first build.
+6. Enter the lab name, organization and short code. Choose a time zone such as `America/Chicago`, `Europe/London` or `UTC`. Enter the workstation labels separated by commas. Use 1–20 unique names of 10 characters or fewer each, such as `Bench A,Bench B`.
+7. Choose whether to enable Statistics, Lab Resources and witnessed typed signatures. Use fictional identities in the beta. Set the manager username and a unique password of 14–128 characters. Password entry is hidden. Keep it private. There is no default password.
+8. Once the host prints its address, open that exact address in a browser and sign in. Go to **Administration → Installation details** and check the name, time zone, workstations, storage mode and enabled features.
+9. Follow the [beta walkthrough](BETA.md). Use a practice PDF and invented names for every step.
+
+Use the same launcher and mode for future starts. Action 2 stops that host, lets you change the display name, logo or feature switches, and starts it again. Keep your custom PNG in the private folder when changing settings. Action 3 stops the beta while preserving its data. Action 4 shows host status. Start the beta again after a reboot.
+
+## What you can configure
+
+- **Lab identity** appears on sign-in, navigation and report outputs. You choose the organization, code, time zone and acquisition stations at setup. These stay fixed for the installation to preserve existing records and paths.
+- **Administration** manages users, agencies, selection lists, grant categories and legal scope templates. Start from Mobile device, Computers, Cloud and provider records, External storage or IoT devices. Checklists are editable training aids. Review them before relying on any workflow.
+- **Optional features** are enforced by the host. When a module is off, its data stays in the database. The intake, custody, examination and report workflows remain available.
+- **Document storage** is organized by receipt year. Uploading the first document creates the associated case directory. The installer provisions this year and next year, and the app can prepare another receipt year on demand.
+- **Reports** use Liberation Sans for PDFs and request Arial for Word. The first build uses neutral report layouts. Supply your own fictional CV and glossary if testing those paths.
+
+## Beta boundaries
+
+Manual intake is included. Cloud Forms intake, live mail, identity-provider integration, automatic backups and automatic retention are outside this release. No existing lab accounts, records, report master, credentials or deployment configuration are required. Use separate fictional copies of any materials you test.
+
+One worker serializes application requests. Test with a small group on an isolated lab network. A slow upload may delay other requests. Back up your site data as described in [Installation and recovery](INSTALL.md). The app does not provision a certificate authority, firewall rules or NAS permissions.
+
+For test coverage, limitations and release review, see [Beta walkthrough](BETA.md) and [Distribution notes](DISTRIBUTION.md).

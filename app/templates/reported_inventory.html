@@ -1,0 +1,9 @@
+<section class="panel"><div class="section-head"><h2>Reported inventory</h2><a href="/online/review/{{ reported.id }}" target="_blank" rel="noopener">Original electronic submission</a></div>
+{% if reported.officer %}<p>Submitting officer on form · <strong>{{ reported.officer }}</strong>. Confirm who delivers the evidence.</p>{% endif %}
+{% if reported.paper %}<p>Paper inventory expected. Match each item to the printed list at delivery.</p>
+{% elif reported.records %}
+{% if not sub %}<p>Save the draft to select items as they arrive.</p>{% endif %}
+{% for item in reported.records %}<div class="actions"><strong>#{{ item.Number }} · {{ item.Description }}</strong><span>{{ item.Type }} · {{ item.Service }}</span>
+{% if sub %}<a class="button" href="/cases/{{ c.id }}/submissions/{{ sub.id }}/items/new?reported={{ item.index }}">Review item #{{ item.Number }}</a>{% endif %}</div>
+{% if item.Condition %}<p>Reported condition / instructions · {{ item.Condition }}</p>{% endif %}{% endfor %}
+{% else %}<p>No remaining reported items outside drafts or registered evidence.</p>{% endif %}</section>

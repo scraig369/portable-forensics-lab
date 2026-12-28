@@ -1,0 +1,70 @@
+name: portable-forensics-beta
+x-host: &host
+  image: portable-forensics-lab:beta1
+  pull_policy: never
+  platform: linux/amd64
+  build: .
+  read_only: true
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,noexec,size=256m,mode=1777
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+  init: true
+  stop_grace_period: 45s
+  restart: "no"
+
+x-local-port: &local-port
+  - "127.0.0.1:8843:8843"
+
+x-state: &state
+  type: volume
+  source: database
+  target: /state
+
+x-settings: &settings
+  type: bind
+  source: ./private
+  target: /custom
+  read_only: true
+  bind:
+    create_host_path: false
+
+x-nas: &nas
+  type: bind
+  source: "${PFL_NAS_PATH:-./private/NO_MOUNT_CONFIGURED}"
+  target: /evidence
+  bind:
+    create_host_path: false
+
+services:
+  solo:
+    <<: *host
+    profiles: [solo]
+    ports: *local-port
+    environment:
+      PFL_MODE: solo
+    volumes:
+      - *state
+      - *settings
+      - files:/evidence
+  nas:
+    <<: *host
+    profiles: [nas]
+    ports: *local-port
+    environment:
+      PFL_MODE: nas
+    volumes: [*state, *settings, *nas]
+  shared:
+    <<: *host
+    profiles: [shared]
+    ports:
+      - "${PFL_BIND:-127.0.0.1}:8843:8843"
+    environment:
+      PFL_MODE: shared
+      PFL_HOST: "${PFL_HOST:-}"
+      PFL_BIND: "${PFL_BIND:-}"
+    volumes: [*state, *settings, *nas]
+volumes:
+  database:
+  files:

@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Examination Log · internal review</title>
+<link rel="stylesheet" href="/static/examination_log.css?v=022"></head>
+<body class="dfl-print"><header><h1>Examination Log</h1>
+<p>Internal review · {{ lab.timezone_label }} receipt year {{ year }} · {{ generated }} · {{ rows|length }} sessions</p>
+<p class="print-hide">Use the browser’s Print command. Close this tab to return to the log.</p>
+<p>Current register values. Narrative notes excluded. A dash means the field was unrecorded.</p></header>
+{% for row in rows %}<article><h2>Session {{ loop.index }} · {{ row.exam.started|display_time }} {{ lab.timezone_label }}</h2>
+<dl>{% if targets %}<div><dt>Examination target</dt><dd>{{ row.component_label or ('Unresolved component' if row.exam.component_id else 'Submitted item') }}</dd></div>{% endif %}
+{% for key in columns %}<div><dt>{{ labels[key] }}</dt><dd>{{ row['values'][key] or '—' }}</dd></div>{% endfor %}</dl>
+</article>{% else %}<p>No matching sessions.</p>{% endfor %}</body></html>

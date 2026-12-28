@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block content %}
+<div class="eyebrow">LABORATORY OPERATIONS</div><h1>Reports &amp; Release</h1>
+<p class="muted">Choose a case to write an examination or processing report, review a frozen version or record delivery.</p>
+<a class="button primary" href="/pickups">Pickup queue</a><section class="panel"><h2>Cases</h2><div class="scroll"><table><thead><tr><th>Case</th><th>Incident number</th><th>Status</th></tr></thead><tbody>
+{% for c in cases %}<tr><td><a href="/cases/{{ c.id }}/reports">{{ c.name }}</a></td><td>{{ c.incident_number }}</td><td>{{ status_badge(c.status) }}</td></tr>{% else %}<tr><td colspan="3">No cases recorded.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

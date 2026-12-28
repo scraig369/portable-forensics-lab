@@ -1,0 +1,15 @@
+<div class="scroll"><table><thead><tr><th>Date/Time ({{ lab.timezone_label }})</th><th>Item #(s)</th><th>IN/OUT</th><th>Transferred From</th><th>Transferred To</th><th>Reason</th></tr></thead><tbody>{% for r in formal %}<tr><td>{{ r.at|display_time }}</td><td>{{ r['items']|join(', ') }}</td><td>{{ r.direction }}</td><td>{{ r.frm }}</td><td>{{ r.to }}</td><td>{{ r.reason }}</td></tr>{% else %}<tr><td colspan="6">No formal IN/OUT events recorded. Earlier intake metadata is retained separately; missing events are not inferred.</td></tr>{% endfor %}</tbody></table></div>
+
+{% for r in formal if r.signed %}
+<section class="panel custody-attestation"><h3>Witnessed signature receipt · {{ r.direction }} · {{ r.at|display_time }} {{ lab.timezone_label }}</h3>
+<p>{{ r.signed.record.incident }} · Items {{ r['items']|join(', ') }} · {{ r.reason }}</p>
+{% if r.signed.record.version == 2 %}{% with record=r.signed.record %}{% include 'transfer_snapshot.html' %}{% endwith %}
+{% else %}
+<p>Earlier receipt format. The signed record lists items and transfer details. It omits the full before and after custody snapshots.</p>
+<ul>{% for entry in r.signed.record.entries %}<li>Item {{ entry.number }} · {{ entry.description }}</li>{% endfor %}</ul>
+{% endif %}
+<p>{{ r.signed.record.statement }}</p>
+<p>Released by {{ r.signed.signatures.releasing }} · Received by {{ r.signed.signatures.receiving }}</p>
+<p>Witnessed by {{ r.witness.name }} · {{ r.signed.method }}</p>
+<p>Confirmed {{ r.signed.at }} · Transaction {{ r.signed.transaction }}<br>SHA-256 <span class="custody-digest">{{ r.fingerprint }}</span></p></section>
+{% endfor %}

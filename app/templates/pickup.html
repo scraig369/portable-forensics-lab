@@ -1,0 +1,63 @@
+{% extends 'base.html' %}{% block content %}
+<link rel="stylesheet" href="/static/pickup.css?v=090">
+{% if queue is defined %}
+<a href="/reports">Reports &amp; Release</a>
+<h1>Evidence pickup</h1>
+<p>Physical items still in the lab. A recorded notice starts a 30-day pickup period. Overdue items stay in custody.</p>
+<nav class="actions">{% for key,label,count in [('ready','Ready for notice',queue|selectattr('staged')|list|length),('waiting','Awaiting pickup',queue|selectattr('due')|list|length),('overdue','Overdue',queue|selectattr('overdue')|list|length),('all','All outstanding',queue|length)] %}<a class="button {{ 'primary' if key==view }}" href="/pickups?view={{ key }}">{{ label }} · {{ count }}</a>{% endfor %}</nav>
+<section class="panel scroll"><table><thead><tr><th>Incident</th><th>Item</th><th>Recipient notified</th><th>Pickup status</th><th>Due by</th></tr></thead><tbody>
+{% for x in queue if view=='all' or view=='ready' and x.staged or view=='waiting' and x.due or view=='overdue' and x.overdue %}<tr><td><a href="/cases/{{ x.c.id }}/pickup">{{ x.c.incident_number }} · {{ x.c.name }}</a></td><td>#{{ x.e.item_number }} · {{ x.e.description }}</td><td>{{ x.notice.detail.recipient if x.notice else '—' }}</td><td>{{ status_badge(x.label) }}</td><td>{{ x.due.strftime('%m/%d/%Y') if x.due else '—' }}</td></tr>
+{% else %}<tr><td colspan="5">No matching items.</td></tr>{% endfor %}</tbody></table></section>
+{% else %}
+{% set url='/cases/'+c.id %}
+{% macro hidden(action) %}<input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="stamp" value="{{ stamp }}"><input type="hidden" name="action" value="{{ action }}">{% endmacro %}
+<nav class="actions"><a href="{{ url }}">Case record</a><a href="{{ url }}/reports">Case reports</a><a href="{{ url }}/custody">Chain of custody</a><a href="/pickups">Pickup queue</a></nav>
+<h1>Evidence return &amp; closure</h1>
+<p>{{ agency.name }} · {{ c.incident_number }} · {{ c.name }} · {{ status_badge(c.status) }}</p>
+{% if error %}<p role="alert" class="pickup-error" tabindex="-1" autofocus>Nothing saved. {{ error }}</p>{% endif %}
+{% if opened %}<form method="post" action="{{ url }}/pickup">{% endif %}
+<section class="panel scroll" id="evidence-disposition"><h2>Evidence disposition</h2>
+<p>Select up to 20 items involved in this action. A physical return records an OUT immediately. For temporary transfers or a later IN, use Chain of custody.</p>
+<table><thead><tr><th>Item</th><th>Workflow</th><th>Disposition</th><th>Pickup due</th></tr></thead><tbody>
+{% for x in rows %}<tr><td><label>{% if opened and x.physical and not x.outside %}<input type="checkbox" name="items" value="{{ x.token }}" {{ 'checked' if saved and x.token in saved.getlist('items') }}>{% endif %} #{{ x.e.item_number }} · {{ x.e.description }}</label></td><td>{{ status_badge(x.e.status) }} {% if opened %}<a class="button" href="/whiteboard/{{ x.e.id }}/edit?from_pickup=1">Edit workflow</a>{% endif %}</td><td>{{ status_badge(x.label) }}{% if opened and x.outside and not x.returned %} <a class="button primary" href="{{ url }}/custody?item={{ x.e.id }}#boundary-form">Record IN</a>{% endif %}</td><td>{{ x.due.strftime('%m/%d/%Y') if x.due else '—' }}</td></tr>{% endfor %}</tbody></table>
+</section>
+{% if opened %}
+{% if rows|selectattr('physical')|rejectattr('outside')|list %}
+<input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="stamp" value="{{ stamp }}">
+<section class="panel">
+<details><summary>Ready for pickup, notice not yet sent</summary><p>This flag starts no deadline and does not change custody.</p>
+<label><input type="checkbox" name="ready_ok" value="yes"> The selected items are ready for pickup.</label>
+<button name="action" value="pickup_ready">Mark ready</button></details>
+<label>Recipient or receiving custodian<input name="recipient" maxlength="200" value="{{ saved.get('recipient','') }}"></label>
+<label>Notes (optional)<input name="notes" maxlength="1000" value="{{ saved.get('notes','') }}"></label>
+<div class="pickup-grid">
+<fieldset><legend>1 · Pickup notice</legend>
+<p>Contact the recipient first. This records the notice only. The first notice sets the deadline.</p>
+<label>Method<input name="method" maxlength="200" placeholder="Phone, email or in person" value="{{ saved.get('method','') }}"></label>
+<label>Notified at ({{ lab.timezone_label }}) · blank for now<input name="actual" type="datetime-local" value="{{ saved.get('actual','') }}"></label>
+<label><input type="checkbox" name="notice_ok" value="yes"> I notified the recipient about these items.</label>
+<button name="action" value="pickup_notice">Record pickup notice</button></fieldset>
+<fieldset><legend>2 · Physical return</legend>
+<p>{% if agency.internal %}Return to the designated evidence custodian and record the transfer according to lab policy.{% else %}Verify authority and obtain the signed custody record. Retain the receipt according to lab policy.{% endif %}</p>
+<label>Receiving agency<input name="agency" maxlength="200" value="{{ saved.get('agency',agency.name) }}"></label>
+<label>Recipient ID or receipt reference<input name="reference" maxlength="200" value="{{ saved.get('reference','') }}"></label>
+<label>Receipt or tracking reference (optional)<input name="acknowledgment" maxlength="500" placeholder="Optional tracking reference" value="{{ saved.get('acknowledgment','') }}"></label>
+<label><input type="checkbox" name="return_ok" value="yes"> I verified authority and physically returned the selected items now.</label>
+{% if agency.internal %}<button name="action" value="pickup_return" class="primary">Record internal return</button>{% endif %}
+{% if signing_enabled and not agency.internal %}<button name="action" value="pickup_witnessed">Review and sign external return</button>{% endif %}</fieldset>
+</div></section>{% endif %}</form>{% endif %}
+<section class="panel"><h2>Case closure</h2>
+{% if c.status=='Closed' %}<form method="post">{{ hidden('case_reopened') }}<label>Reason for reopening<input required name="reason" maxlength="1000" value="{{ saved.get('reason','') }}"></label><button>Reopen case</button></form>
+{% elif opened and issues %}<ul class="pickup-error">{% for issue in issues %}<li>{{ issue }}</li>{% endfor %}</ul><button disabled>Close case</button>{% if workflow_blocked %} <a class="button primary" href="/whiteboard?q={{ c.incident_number|urlencode }}">Update Workflow Status</a>{% endif %}{% if report_blocked %} <a class="button" href="{{ url }}/reports">Review reports</a>{% endif %}{% if disposition_blocked %} <a class="button" href="#evidence-disposition">Review evidence disposition</a>{% endif %}{% if work_blocked %} <a class="button" href="{{ url }}">Review work in progress</a>{% endif %}
+{% elif opened %}<form method="post">{{ hidden('case_closed') }}
+{% if uncovered %}<label>Why is no report required for item(s) {{ uncovered|join(', ') }}?<input name="reason" required maxlength="1000" value="{{ saved.get('reason','') }}"></label>{% endif %}
+<label><input type="checkbox" name="confirmed" required value="yes"> I verified all work, required reports, deliveries and final dispositions, including legacy records.</label><button class="primary">Close case</button></form>
+{% else %}{{ status_badge(c.status) }}{% endif %}</section>
+<section class="panel"><h2>Activity &amp; receipts</h2>
+{% for event in events %}{% set d=event.detail %}<article><strong>{{ event.action.replace('_',' ')|title }}</strong> · {{ event.at|display_time }} {{ lab.timezone_label }} · {{ d.actor }}
+{% if d.get('items') and event.action!='case_closed' %}<p>{% if d.recipient %}{{ d.recipient }} · {{ d.method or d.agency }} · {% endif %} {% for x in d['items'] %}#{{ x.number }} {% endfor %}</p>{% endif %}
+{% if d.actual %}<p>Actual time · {{ d.actual|pickup_time }}</p>{% endif %}
+{% if d.reason or d.notes %}<p>{{ d.reason or d.notes }}</p>{% endif %}
+{% if event.action=='pickup_return' %}<a class="button primary" href="{{ url }}/pickup/{{ event.id }}/receipt">Print return receipt</a>{% endif %}</article>
+{% else %}<p>No pickup or closure activity recorded here. Earlier movements remain in Chain of custody.</p>{% endfor %}</section>
+{% endif %}{% endblock %}

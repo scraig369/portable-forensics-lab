@@ -1,0 +1,54 @@
+{% extends 'base.html' %}{% block content %}<div class="section-head"><h1>Digital Whiteboard</h1><div class="actions"><a class="button" href="{{ query }}">Refresh</a><button type="button" id="whiteboard-fullscreen">Full screen</button><label><input type="checkbox" id="whiteboard-auto"> Refresh every 30 seconds</label></div></div>
+<p class="muted">Operational workload · {{ total }} item(s) · Days reflect time since recorded receipt. Use Bench Notes for formal documentation.</p>
+{% if saved=='yes' %}<div class="success">Changes saved.</div>{% endif %}
+<div id="handoff-result" class="success" role="status" hidden></div>
+<form class="formgrid compact" method="get" id="whiteboard-filters"><label>View<select name="view">{% for k,v in views.items() %}<option value="{{ k }}" {{ 'selected' if view==k else '' }}>{{ v }}</option>{% endfor %}</select></label>
+<label>Search<input name="q" value="{{ q }}" maxlength="200" placeholder="Case, agency, item, description"></label>
+<label>Examiner<select name="examiner"><option value="">All</option>{% for p in people %}<option value="{{ p.id }}" {{ 'selected' if examiner==p.id else '' }}>{{ p.first_name }} {{ p.last_name }}</option>{% endfor %}</select></label>
+<label>Priority<select name="priority"><option value="">All</option>{% for p in priorities %}<option {{ 'selected' if priority==p else '' }}>{{ p }}</option>{% endfor %}</select></label>
+<label>Workflow status<select name="status"><option value="">All</option>{% for x in statuses %}<option {{ 'selected' if status==x else '' }}>{{ x }}</option>{% endfor %}</select></label><div class="actions"><button>Apply filters</button><a href="/whiteboard">Clear filters</a></div></form>
+<form method="post" action="/whiteboard/reassign" autocomplete="off" id="whiteboard-bulk"><input type="hidden" name="csrf" value="{{ s.csrf }}">
+<div class="wb-selection">
+  <strong id="wb-count" aria-live="polite">0 of 20 selected</strong>
+  <span id="wb-limit" class="muted"></span>
+  <button type="button" id="wb-review" hidden>Review handoff</button>
+  <button type="button" id="wb-discard" hidden>Clear handoff</button>
+</div>
+<p id="wb-paused" class="muted" hidden>Filters and automatic refresh are paused. Finish or clear the handoff to resume.</p>
+<section class="panel whiteboard-panel"><div class="scroll whiteboard-scroll"><table class="whiteboard-table"><thead><tr><th><input type="checkbox" id="whiteboard-select-all" aria-label="Select rows on page" aria-describedby="wb-limit"></th><th>Case / agency / incident</th><th>Item # / description</th><th>Case type</th><th>Received ({{ lab.timezone_label }})</th><th>Days</th><th>Examiner</th><th>Priority</th><th>Status</th><th>Location</th><th>Last activity</th><th>Quick notes</th><th></th></tr></thead><tbody>
+{% for r in rows %}
+<tr><td>
+{% if r.c.status in ('Active','On Hold','Awaiting Pickup') %}
+<input type="checkbox" name="items" value="{{ r.e.id }}:{{ r.revision }}"
+    data-summary="{{ r.incident }} · Item #{{ r.e.item_number }}" data-owner="{{ r.e.examiner_id }}"
+    aria-label="Select item {{ r.e.item_number }} · {{ r.incident }}">
+{% else %}<span class="muted" title="Case unavailable for assignment">—</span>{% endif %}
+</td>
+<td><a href="/cases/{{ r.c.id }}">{{ r.incident }}</a><br><small>{{ r.agency }}<br>{{ r.c.name }}</small></td>
+<td><a href="/cases/{{ r.c.id }}/evidence/{{ r.e.id }}">Item #{{ r.e.item_number }}</a><br>{{ r.e.description }}</td>
+<td>{{ r.case_type }}</td>
+<td>{{ r.e.received|display_time }}</td>
+<td class="{{ 'aged' if r.days>=30 else '' }}">{{ r.days }}</td>
+<td>{{ r.examiner }}</td>
+<td class="{{ 'aged' if r.c.priority in ['Critical','High'] else '' }}">{{ r.c.priority }}</td>
+<td>
+{% if r.held %}<strong class="wb-hold">Case on hold</strong>{% endif %}
+{% if r.pickup %}<a class="wb-pickup {{ 'wb-late' if r.pickup.overdue else '' }}" href="/cases/{{ r.c.id }}/pickup">
+{{ r.pickup.label }}<br><small>{% if r.pickup.due %}Due {{ r.pickup.due.strftime('%m/%d/%Y') }}{% else %}No active notice{% endif %}</small></a>{% endif %}
+{{ status_badge('Acquisition in Progress' if r.e.status=='acquisition' else r.e.status) }}{% if r.e.id in running and r.e.status!='acquisition' %}<br><a href="/evidence/{{ r.e.id }}/acquisitions">Acquisition in progress</a>{% endif %}</td>
+<td>{% if r.location.location=='Power / Preservation Rack' and r.location.rack_slot and not r.location.outside %}Power Rack · Slot {{ r.location.rack_slot }}{% else %}{{ r.location.location }}{% endif %}{% if r.location.get('location_detail') %} · {{ r.location.location_detail }}{% endif %}{% if r.location.state=='Current location not confirmed' %}<br><small>Unconfirmed</small>{% endif %}</td>
+<td>{{ r.activity|display_time }}</td>
+<td class="quick-note">{{ r.note or '—' }}</td>
+<td><a class="button" href="/whiteboard/{{ r.e.id }}/edit">Edit</a></td></tr>
+{% else %}<tr><td colspan="13">No matching evidence.</td></tr>{% endfor %}</tbody></table></div><div class="section-head"><small>Page {{ page }} of {{ pages }} · {{ total }} matching item(s)</small><div class="actions">{% if page>1 %}<a href="{{ query.include_query_params(page=page-1) }}">Previous</a>{% endif %}{% if page<pages %}<a href="{{ query.include_query_params(page=page+1) }}">Next</a>{% endif %}</div></div></section>
+<details class="panel" id="wb-handoff">
+<summary>Bulk reassign selected evidence (up to 20 items)</summary>
+<p class="muted">Only items changing examiners receive the handoff. This leaves physical location and custody unchanged.</p>
+<ul id="wb-list" aria-label="Selected evidence"></ul>
+<p id="wb-effect" role="status"></p>
+<div class="formgrid compact"><label>Examiner<select name="examiner_id" required><option value="">Select examiner</option>{% for p in people %}<option value="{{ p.id }}">{{ p.first_name }} {{ p.last_name }}</option>{% endfor %}</select></label>
+<label>Reassignment reason<input name="reason" required pattern=".*\S.*" title="Enter a reason for this transfer" maxlength="1000"></label>
+<label>Handoff notes (optional)<input name="handoff" maxlength="2000"></label><div class="actions"><button class="primary" type="submit" id="wb-submit">Reassign selected</button></div></div>
+<p id="wb-message" tabindex="-1" role="alert" hidden></p>
+<a href="/whiteboard?view=all" id="wb-verify" target="_blank" rel="noopener" hidden>Check current assignments in a new tab</a>
+</details></form>{% endblock %}

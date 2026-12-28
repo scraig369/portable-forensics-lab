@@ -1,0 +1,4 @@
+{% if item.changes %}<table><thead><tr><th>Field</th><th>Previous</th><th>New</th></tr></thead><tbody>{% for label,old,new in item.changes %}<tr><td>{{ label }}</td><td class="audit-value">{{ old }}</td><td class="audit-value">{{ new }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+{% if item.fields %}<dl>{% for label,value in item.fields %}<dt>{{ label }}</dt><dd class="audit-value">{{ value }}</dd>{% endfor %}</dl>{% endif %}
+{% if item.reason %}<p><strong>Reason:</strong> {{ item.reason }}</p>{% endif %}
+<details><summary>Technical details</summary><p>{{ item.event.action }} · {{ item.event.object_id or '—' }}</p><pre>{{ item.event.detail|tojson(indent=2) }}</pre></details>

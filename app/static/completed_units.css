@@ -1,0 +1,31 @@
+.unit-review{max-width:1250px;margin:auto}
+.unit-review .unit-metrics{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0}
+.unit-review .unit-metrics .panel{margin:0}
+.unit-review .unit-metrics b{display:block;font-size:2rem;margin-top:8px}
+.unit-review .unit-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px}
+.unit-review .unit-list div{border-left:3px solid #309f99;padding:6px 12px}
+.unit-review dd{margin:5px 0;font-weight:700;font-variant-numeric:tabular-nums}
+.unit-review .unit-table{overflow:auto}
+.unit-review .unit-table th,.unit-review .unit-table td{white-space:normal}
+.unit-review .unit-table tbody tr:last-child{font-weight:700}
+.unit-review .unit-review-needed{border-left:4px solid #e1a735;padding:8px 12px}
+@media(max-width:860px){.unit-review .unit-metrics{grid-template-columns:1fr 1fr}}
+@media print{.unit-review .print-hide{display:none}.unit-review .unit-table{overflow:visible}.unit-review table{min-width:0}.unit-review tr{break-inside:avoid}}
+/* Give the registration and review forms the full screen on narrow displays.
+   The sidebar toggle is still available. Only data tables scroll sideways. */
+@media screen and (max-width:620px){
+  body{display:block}
+  aside{width:100%;height:auto;position:static;border-right:0}
+  aside nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  aside .nav-section{grid-column:1/-1}
+  main{overflow-wrap:anywhere}
+  .unit-review .unit-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .unit-review .inline-form label,.unit-review .inline-form input,.unit-review .inline-form select{min-width:0;max-width:100%}
+}
+.unit-review code{overflow-wrap:anywhere}
+.grant-item{max-width:1000px;margin:auto;overflow-wrap:anywhere}
+.grant-item fieldset{min-width:0;border:1px solid var(--line);border-radius:8px}
+.grant-item fieldset label{display:flex;gap:10px;align-items:center;line-height:1.4;padding:7px}
+.grant-item fieldset input{flex:none}
+.grant-item article{border-top:1px solid var(--line);padding-top:6px}
+.grant-item button{max-width:100%;white-space:normal}

@@ -1,0 +1,13 @@
+.validation-review .labnav label{max-width:100%;min-width:0}
+.validation-review .labnav :is(input,select){width:100%}
+.validation-review .labnav{align-items:end}
+.validation-review table{table-layout:fixed;min-width:680px}
+.validation-review :is(th,td,.test-link,.status-badge){overflow-wrap:anywhere;white-space:normal}
+.validation-review th:nth-child(1){width:24%}
+.validation-review th:nth-child(2){width:16%}
+.validation-review th:nth-child(3){width:35%}
+.validation-review small,.validation-review .test-link{display:block;padding:.15rem 0}
+.validation-review details{margin:.35rem 0 0;padding:0}
+.validation-review details.warning{padding:.5rem}
+.validation-review summary{padding:.3rem 0}
+.validation-review summary:focus-visible,.validation-review .scroll:focus-visible{outline:2px solid var(--accent)}

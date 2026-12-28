@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% from 'acquisition_index.html' import outcome_text %}
+{% block content %}
+<h1>Examinations for item #{{ e.item_number }}</h1>
+<p>{{ c.incident_number }} · {{ e.description }}</p>
+{% set running = examinations|map(attribute=0)|selectattr('outcome','equalto','In progress')|list %}
+<div class="actions">
+  {% if running %}
+  <a class="button primary" href="#{{ running[0].id }}">Examination session · {{ running[0].tool }} · In progress</a>
+  {% elif editable and can_start %}
+  <a class="button {{ 'primary' if not examinations or values.acquisition_id else '' }}" href="#session" data-open-session>Examination session</a>
+  {% endif %}
+  <a class="button" href="/cases/{{ c.id }}/evidence/{{ e.id }}">Evidence record</a>
+  <a class="button" href="/evidence/{{ e.id }}/components">Components</a>
+  <a class="button" href="/evidence/{{ e.id }}/acquisitions">Acquisitions</a>
+  <a class="button" href="/cases/{{ c.id }}/bench-notes?evidence_id={{ e.id }}">Bench Notes</a>
+  <a class="button primary" href="/cases/{{ c.id }}/reports">Reporting</a>
+</div>
+<section class="panel"><strong>Examination workflow · {{ status_badge(e.status) }}</strong>
+{% for r in reports %}<p><a href="/workspace/{{ r.id }}">FER · {{ status_badge(r.status) }} · {{ r.title }}</a></p>{% else %}<p>No accessible FER for this item.</p>{% endfor %}
+</section>
+<h2 id="item-notes">Bench Notes · Item #{{ e.item_number }}</h2>
+{% with origin="exam", evidence_id=e.id, values={}, note_url='/cases/'~c.id~'/bench-notes?evidence_id='~e.id %}
+{% include 'note_stream.html' %}
+{% endwith %}
+{% if editable and can_start %}
+<details id="session" class="panel" {{ 'open' if not examinations or (message and not finishing) or values.acquisition_id else '' }}>
+  <summary class="button">Start examination</summary>
+  {% if message and not finishing %}<p class="error-message" role="alert">{{ message }}</p>{% endif %}
+  {% set draft = values if not finishing else {} %}
+  <form class="formgrid" method="post" action="/evidence/{{ e.id }}/examinations">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <input type="hidden" name="operation_id" value="{{ draft.operation_id or operation_id() }}">
+    <label>Acquisition source
+      <select name="acquisition_id">
+        <option value="">Direct examination or other source</option>
+        {% for source in sources %}
+        <option value="{{ source.id }}" {{ 'selected' if draft.acquisition_id == source.id else '' }}>{{ source_tool_label(source) }} · {{ source.result }} · {{ source.completed|display_time }} {{ lab.timezone_label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% if components %}
+    <label>Component
+      <select name="component_id">
+        <option value="">Submitted item or source component</option>
+        {% for component in components %}
+        <option value="{{ component.id }}" {{ 'selected' if draft.component_id == component.id else '' }}>{{ component.sub_id }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <label>Actual examiner
+      <select name="examiner_id" required>
+        {% for examiner in people %}
+        <option value="{{ examiner.id }}" {{ 'selected' if (draft.examiner_id or u.id) == examiner.id else '' }}>{{ examiner.first_name }} {{ examiner.last_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Start time ({{ lab.timezone_label }})<input type="datetime-local" name="started" required value="{{ draft.started or '' }}"></label>
+    <label>Examination tool<input name="tool" maxlength="200" required value="{{ draft.tool or '' }}"></label>
+    <label>Tool version<input name="tool_version" maxlength="100" required value="{{ draft.tool_version or '' }}"></label>
+    <label>Additional tools and versions<textarea name="additional_tools" rows="2" maxlength="2000">{{ draft.additional_tools or '' }}</textarea></label>
+    <label>Direct source or partial acquisition limitations<textarea name="source_reason" rows="2" maxlength="4000">{{ draft.source_reason or '' }}</textarea></label>
+    <label>Examination notes<textarea name="notes" rows="3" maxlength="4000">{{ draft.notes or '' }}</textarea></label>
+    <div class="actions"><button class="primary">Start examination</button></div>
+  </form>
+</details>
+{% elif message %}<p class="error-message" role="alert">{{ message }}</p>{% endif %}
+{% for exam, examiner in examinations %}
+<section class="panel" id="{{ exam.id }}">
+  <h2>{{ exam.tool }} {{ exam.tool_version }} · {{ outcome_text(exam.outcome) }}</h2>
+  <p>{{ examiner.first_name }} {{ examiner.last_name }} · Started {{ exam.started|display_time }} {{ lab.timezone_label }}{% if exam.completed %} · Ended {{ exam.completed|display_time }} {{ lab.timezone_label }}{% endif %}</p>
+  {% if exam.acquisition_id %}<p><a href="/evidence/{{ e.id }}/acquisitions#{{ exam.acquisition_id }}">Source acquisition</a></p>{% endif %}
+  {% if exam.component_id %}<p>Component {{ component_label(exam.component_id) }}</p>{% endif %}
+  {% if exam.source_reason %}<p>{{ exam.source_reason }}</p>{% endif %}
+  {% if exam.additional_tools %}<p>Additional tools · {{ exam.additional_tools }}</p>{% endif %}
+  {% if exam.notes %}<p>{{ exam.notes }}</p>{% endif %}
+  {% if exam.completion_notes %}<p>{{ exam.completion_notes }}</p>{% endif %}
+  {% if editable and exam.outcome == 'In progress' and (u.id == exam.examiner_id or u.role == 'manager') %}
+  {% set draft = values if finishing == exam.id else {} %}
+  {% if finishing == exam.id %}<p class="error-message" role="alert">{{ message }}</p>{% endif %}
+  <form class="formgrid compact" method="post" action="/evidence/{{ e.id }}/examinations/{{ exam.id }}/finish">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <label>Outcome<select name="outcome">{% for result in outcomes %}<option {{ 'selected' if result == draft.outcome else '' }}>{{ result }}</option>{% endfor %}</select></label>
+    <label>End time ({{ lab.timezone_label }})<input name="completed" type="datetime-local" required value="{{ draft.completed or '' }}"></label>
+    <label>Completion notes or reason<textarea name="completion_notes" rows="2" maxlength="4000">{{ draft.completion_notes or '' }}</textarea></label>
+    <div class="actions"><button class="primary">Save examination outcome</button></div>
+  </form>
+  {% endif %}
+</section>
+{% else %}<p>No examinations recorded.</p>{% endfor %}
+{% endblock %}

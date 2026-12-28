@@ -1,0 +1,19 @@
+.wb-selection{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0;font-size:13px}
+.wb-selection strong{font-variant-numeric:tabular-nums}
+.wb-selection .muted{flex:1 1 180px}
+#whiteboard-bulk [hidden]{display:none}
+#whiteboard-bulk #wb-paused{margin:0 0 10px;color:var(--warn)}
+#whiteboard-bulk summary{cursor:pointer;font-weight:600}
+#whiteboard-bulk tr.wb-selected td{background:color-mix(in srgb,var(--accent) 9%,var(--panel))}
+#whiteboard-bulk tr.wb-selected td:first-child{box-shadow:inset 3px 0 var(--accent)}
+.wb-pickup,.wb-hold{display:block;margin:2px 0 5px;line-height:1.35;min-width:100px}
+.wb-hold,.wb-late,.wb-late small,#wb-message{color:var(--warn)}
+#wb-message{padding:9px 12px;border-left:3px solid currentColor;line-height:1.5}
+#wb-list{display:flex;flex-wrap:wrap;list-style:none;gap:6px;padding:0}
+#wb-list li{display:flex;align-items:center;gap:8px;padding:4px 7px;font-size:13px;overflow-wrap:anywhere;
+ border:1px solid var(--line);border-radius:6px;background:var(--bg);max-width:100%}
+#wb-list li button{background:none;color:var(--accent);border:none;padding:4px 6px;font-size:13px}
+#wb-list li button:hover{text-decoration:underline}
+#wb-handoff:focus-within{border-color:var(--accent)}
+#wb-handoff{scroll-margin-top:75px}
+#wb-effect:empty{display:none}

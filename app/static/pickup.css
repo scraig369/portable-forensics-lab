@@ -1,0 +1,19 @@
+.pickup-grid,.signatures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1.2rem;margin-top:1rem}
+.pickup-grid fieldset{padding:1rem;border:1px solid #74879c;border-radius:8px;min-width:0}
+.pickup-grid label{display:block;margin:.7rem 0}
+.pickup-grid legend,.report-sub{font-weight:700;color:#72e6e2}
+.urgent-state,.fer-workspace .eyebrow .urgent-state{color:#ff8888;font-weight:750}
+[data-theme=light] .urgent-state{color:#ad1021}
+[data-theme=light] .pickup-grid legend,[data-theme=light] .report-sub{color:#056461}
+.pickup-error{background:#ffe4df;color:#711b10;border-left:4px solid #bb3040;padding:1rem}
+.receipt{max-width:850px;margin:1rem auto;padding:2rem;background:white;color:#172535;overflow-wrap:anywhere}
+.receipt :is(h1,th,td,p,tr){background:white;color:#172535;white-space:normal}
+.signatures{grid-template-columns:1fr 1fr;margin-top:5rem;break-inside:avoid}
+.signatures p{border-top:1px solid;padding-top:.4rem}
+.latest-edition{border-left:4px solid #1ebaaa;padding:1rem;background:rgba(30,186,170,.08)}
+@media print{.receipt{margin:0;padding:0;max-width:none}.receipt tr{break-inside:avoid}.receipt thead{display:table-header-group}.print-hide,aside,header{display:none!important}}
+.case-chip{display:inline-block;padding:.2rem .65rem;border-radius:1rem;background:#dae0e9;color:#101928}
+.case-chip[data-state="Closed"]{background:#95ebb1}
+.case-chip[data-state="Active"]{background:#77ebe1}
+.case-chip[data-state="On Hold"]{background:#ffdb83}
+.case-chip[data-state="Awaiting Pickup"]{background:#9dccff}

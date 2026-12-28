@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% macro outcome_text(value) -%}
+{%- set outcome = value|lower -%}
+{%- if outcome in ('failed', 'unsuccessful', 'mismatch') -%}
+<span class="outcome-negative">{{ value }}</span>
+{%- elif outcome in ('successful', 'completed', 'match', 'performed', 'passed') -%}
+<span class="outcome-positive">{{ value }}</span>
+{%- elif outcome == 'in progress' -%}
+<span class="outcome-running">{{ value }}</span>
+{%- else -%}
+{{ value }}
+{%- endif -%}
+{%- endmacro %}
+{% block content %}
+<h1>Acquisition Log</h1>
+<p>Select an item to review an acquisition attempt. To start a new attempt, open an evidence record from <a href="/cases">Cases</a> to record an acquisition.</p>
+<section class="panel scroll">
+<table><thead><tr><th>Case</th><th>Evidence</th><th>Started ({{ lab.timezone_label }})</th><th>Outcome</th></tr></thead>
+<tbody>{% for a,e,c in rows %}<tr><td>{{ c.incident_number }} · {{ c.name }}</td><td><a href="/evidence/{{ e.id }}/acquisitions#{{ a.id }}">Item #{{ e.item_number }}</a></td><td>{{ a.started|display_time }}</td><td>{{ outcome_text(a.result) }}</td></tr>{% else %}<tr><td colspan="4">No acquisitions recorded.</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endblock %}

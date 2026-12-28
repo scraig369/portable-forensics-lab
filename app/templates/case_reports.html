@@ -1,0 +1,37 @@
+{% extends 'base.html' %}{% block content %}
+<p><a href="/reports">Back to Reports &amp; Release</a> · <a href="/cases/{{ c.id }}">Case record</a></p>
+<link rel="stylesheet" href="/static/pickup.css?v=090"><a class="button {{ 'primary' if reports and not reports|rejectattr('report.status','in',('Released','Retired'))|list }}" href="/cases/{{ c.id }}/pickup">Evidence return &amp; closure</a><h1>{{ c.name }} · {{ c.incident_number }}</h1>
+<section class="panel"><h2>Report workspace</h2>
+{% if reports %}
+<h3 class="report-sub">Existing reports</h3>
+<div class="scroll"><table><thead><tr><th>Report and items</th><th>Author</th><th>Last draft activity ({{ lab.timezone_label }})</th><th>Content</th><th>Status</th><th>Action</th></tr></thead>
+<tbody>{% for row in reports %}{% set r=row.report %}
+<tr data-report="{{ r.id }}"><td><a href="/workspace/{{ r.id }}">{{ r.title }}</a><br>{{ r.kind }} · {{ row['items'] }} · ID {{ r.id[:8] }}</td>
+<td>{{ row.author }}</td><td>{{ row.updated|display_time if row.updated else 'Unavailable' }}<br>Revision {{ r.revision }}</td>
+<td>{{ row.words }} narrative words · {{ row.notes }} notes · {{ row.photos }} figures</td><td>{{ status_badge(r.status) }}</td>
+<td><a class="button" href="/workspace/{{ r.id }}">{{ 'Resume draft' if r.author_id==u.id and r.status in ('Draft','Corrections Required') else 'View report' }}</a></td></tr>
+{% endfor %}</tbody></table></div>
+<p class="muted">Resume an existing draft to keep editing it. Counts exclude the process template and intake photos.</p>
+{% endif %}
+<h3 class="report-sub">New report</h3>
+{% if reports %}<p>Start report creates a separate document, even if the items and title match an existing draft.</p>{% endif %}
+<form method="post" action="/cases/{{ c.id }}/workspace"><input type="hidden" name="csrf" value="{{ s.csrf }}">
+<div class="actions"><label>Report type <select name="kind"><option value="FER">Forensic Examination Report</option><option value="DEPR">Digital Evidence Processing Report</option></select></label>
+<label>Title (optional) <input name="title" maxlength="200" placeholder="Defaults to type and incident"></label></div>
+<fieldset><legend>Evidence covered</legend>{% for e in items %}<label><input type="checkbox" name="evidence_id" value="{{ e.id }}"> Item #{{ e.item_number }} · {{ e.description }}</label>{% endfor %}</fieldset>
+<button class="primary">Start report</button></form>
+</section>
+<details class="panel"><summary>Previous FER drafts and processing previews</summary><section class="panel"><h2>Forensic Examination Reports (FER)</h2>
+<p class="muted">Create a report for selected items, then write its summary, methods, findings and conclusions in the app. Select device bench notes with their screenshots and add FER-specific explanation. Word export is optional; QA and release remain separate.</p>
+<form method="post" action="/cases/{{ c.id }}/reports/fer"><input type="hidden" name="csrf" value="{{ s.csrf }}">
+<label>Report title<input name="title" maxlength="200" required></label><fieldset><legend>Evidence covered</legend><div class="checkgrid">{% for e in items %}<label><input type="checkbox" name="evidence_id" value="{{ e.id }}">Item #{{ e.item_number }} · {{ e.description }}</label>{% endfor %}</div></fieldset>
+{% if items %}<button class="primary">Create FER draft</button>{% endif %}</form>
+<div class="scroll"><table><thead><tr><th>Report</th><th>Status</th><th>Created</th></tr></thead><tbody>{% for r in drafts %}<tr><td><a href="/reports/fer/{{ r.id }}">{{ r.title }}</a>{% if u.id==r.author_id and r.status!='Awaiting QA' %}<form method="post" action="/cases/{{ c.id }}/workspace"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button name="legacy" value="{{ r.id }}">Copy to new editor</button></form>{% endif %}</td><td>{{ status_badge(r.status) }}</td><td>{{ r.created|display_time }}</td></tr>{% else %}<tr><td colspan="3">No FER drafts.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><h2>Digital Evidence Processing Report — draft preview</h2>
+<p>Select the evidence items to include. The PDF uses recorded intake and acquisition facts and includes available intake photographs. Missing facts remain marked as unrecorded. It is a draft for review; final report approval, delivery, and evidence release are separate future actions.</p>
+<form method="post" action="/cases/{{ c.id }}/reports/depr-preview" target="_blank">
+<input type="hidden" name="csrf" value="{{ s.csrf }}">
+<div class="checkgrid">{% for e in items %}<label><input type="checkbox" name="evidence_id" value="{{ e.id }}">Item #{{ e.item_number }} · {{ e.description }}</label>{% else %}<p>No registered evidence is available.</p>{% endfor %}</div>
+{% if items %}<button class="primary" type="submit">Preview draft PDF</button>{% endif %}
+</form></section>
+</details>{% endblock %}

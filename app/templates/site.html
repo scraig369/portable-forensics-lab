@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="eyebrow">Administration / Installation</div>
+<h1>Installation details</h1>
+<section class="panel">
+    <div class="brand">
+        <img src="/brand.webp" width="60" height="60" alt="Laboratory logo">
+        <div><h2>{{ lab.name }}</h2><p>{{ lab.parent_agency }} · {{ lab.code }}</p></div>
+    </div>
+    <p>Portable Forensics Lab · Beta 1 · Training records only</p>
+    <p>Times use {{ lab.timezone }}. Case folders follow the evidence receipt year.</p>
+    <p>Acquisition workstations · {{ lab.stations|join(', ') }}</p>
+</section>
+<section class="panel">
+    <h2>Storage and access</h2>
+    <p>{{ {'solo':'This computer stores the database and the case files.', 'nas':'This computer stores the database. Case files use a dedicated mounted directory.', 'shared':'One HTTPS host serves browser workstations. Case files use a dedicated mounted directory.'}[lab.mode] }}</p>
+    <p>Keep the database on the host. The lab is responsible for backups of both locations.</p>
+</section>
+<section class="panel">
+    <h2>Features</h2>
+    <p>Manual case intake, evidence and custody, examinations, bench notes and reporting are included.</p>
+    {% for label, key in [('Statistics', 'statistics'), ('Lab resources', 'resources'), ('Witnessed typed signatures', 'signatures')] %}
+    <p>{{ label }} · <strong>{{ 'Enabled' if lab[key] else 'Off' }}</strong></p>
+    {% endfor %}
+    <p>Use the host setup menu to change the lab name, logo or optional features. Online submissions and automated backups are outside this beta.</p>
+    <a class="button" href="/admin">Back to Administration</a>
+</section>
+{% endblock %}

@@ -1,0 +1,35 @@
+<!doctype html><html lang="en" data-theme="dark"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Witnessed transfer</title><link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/review-session.js"></script></head>
+<body><p id="review-status" role="status">Checking transfer review…</p><main hidden>
+<h1>Review {{ record.direction }} transfer · {{ record.incident }}</h1>
+<p class="warning">Both parties must be present. The examiner must verify identity and witness each entry.</p>
+<section class="panel">
+<h2>{{ record.releasing }} → {{ record.receiving }}</h2>
+<p>{{ record.reason }} · {{ record.destination.location or 'Storage shown per item' }} {% if record.destination.rack_slot %} · Slot {{ record.destination.rack_slot }}{% endif %} {{ record.destination.location_detail or '' }}</p>
+{% include 'transfer_snapshot.html' %}
+<p>Review expires after 10 minutes or when you start another review. If any detail is wrong, stop and return the screen to the examiner.</p>
+{% if stage=='entries' %}
+<p>Check both parties and their agencies. Each person must type the exact text shown above their entry field.</p>
+{% else %}<h2>Examiner confirmation</h2>
+<p>Both parties entered the names shown above and confirmed the following statement.</p>
+<p>{{ record.statement }}</p>{% endif %}
+<form action="?handoff=review" method="post" autocomplete="off">
+<input type="hidden" name="csrf" value="{{ s.csrf }}">
+<input type="hidden" name="signing" value="{{ stage }}">
+<input type="hidden" name="reviewed_at" value="{{ record.reviewed_at }}">
+<input type="hidden" name="review_digest" value="{{ fingerprint }}">
+{% for key,value in transfer %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+{% if stage=='entries' %}
+{% for role in ['releasing','receiving'] %}
+<fieldset><legend>{{ role|capitalize }} party</legend>
+<label>{{ record[role] }}<input name="{{ role }}_signature" required maxlength="500" autocomplete="off"></label>
+<label><input type="checkbox" name="{{ role }}_intent" value="yes" required> {{ record.statement }}</label></fieldset>
+{% endfor %}
+<button class="primary">Return to examiner for confirmation</button>
+<button formnovalidate name="review_cancel" value="yes">Decline to sign</button>
+{% else %}
+<label><input type="checkbox" name="witness" value="yes" required> I verified both parties and witnessed their entries for this transfer.</label>
+<button class="primary">{{ 'Complete intake with signatures' if record.intake else 'Record transfer with signatures' }}</button> <button formnovalidate name="review_cancel" value="yes">Cancel without recording</button>{% endif %}
+</form></section></main></body></html>

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block content %}
+<link rel="stylesheet" href="/static/lab.css">
+<link rel="stylesheet" href="/static/validation_review.css">
+{% macro test_link(t) %}
+<a class="test-link" href="/lab/validation#entry-{{ t.id }}">{{ t.day.strftime('%m/%d/%Y') if t.day else 'Check date' }} · {{ t.version or 'Version missing' }} · {{ t.outcome }}</a>
+{% endmacro %}
+<div class="register validation-review">
+<div class="labnav">
+<a class="button" href="/lab/equipment">Equipment</a>
+<a class="button" href="/lab/licenses">Software licenses</a>
+<a class="button" href="/lab/validation">Validation records</a>
+</div>
+<h1>Asset validation review</h1>
+<p>Compare each asset’s recorded version with its latest test date. A recorded Pass applies to the test performed. This review never approves or blocks a tool.</p>
+{% if unlinked %}
+<details class="warning"><summary>{{ unlinked|length }} validation {{ 'record has' if unlinked|length==1 else 'records have' }} no linked equipment or license. Check the register.</summary>
+{% for t in unlinked %}{{ test_link(t) }}{% endfor %}</details>
+{% endif %}
+<section class="panel">
+<h2>Active assets requiring review · {{ counts.review }} of {{ counts.active }}</h2>
+<form class="labnav" method="get">
+<label>Asset group
+<select name="view">{% for key, title in views.items() %}<option value="{{ key }}" {{ 'selected' if key==view }}>{{ title }} ({{ counts[key] }})</option>{% endfor %}</select>
+</label>
+<label>Asset name, number or current version<input type="search" name="q" value="{{ q }}" maxlength="150"></label>
+<button class="primary">Apply</button><a href="/lab-validation">Reset</a>
+</form>
+<p role="status">Showing {{ rows|length }} {{ 'asset' if rows|length==1 else 'assets' }}. Group totals cover the full register.</p>
+{% if rows %}
+<div class="scroll" role="region" aria-label="Validation comparison" tabindex="0">
+<table><thead><tr><th scope="col">Asset</th><th scope="col">Current version</th><th scope="col">Latest test · version · outcome</th><th scope="col">Review</th></tr></thead>
+<tbody>
+{% for row in rows %}
+<tr>
+<th scope="row"><a href="/lab/{{ row.kind }}#entry-{{ row.id }}">{{ row.name }}</a>
+<small>{{ 'Equipment' if row.kind=='equipment' else 'Software' }} · {{ row.number or row.id[:8] }} · {{ row.status }}</small></th>
+<td>{{ row.version or 'Not recorded' }}{% if row.kind=='equipment' %}<small>Firmware</small>{% endif %}</td>
+<td>{% for t in row.latest %}{{ test_link(t) }}{% else %}No linked tests{% endfor %}
+{% if row.earlier %}<details><summary>Earlier tests ({{ row.earlier|length }})</summary>
+{% for t in row.earlier %}{{ test_link(t) }}{% endfor %}</details>{% endif %}</td>
+<td><span class="status-badge status-{{ row.color }}">{{ row.label }}</span></td>
+</tr>
+{% endfor %}
+</tbody></table>
+</div>
+{% else %}<p>No assets match these filters.</p>{% endif %}
+<p class="muted">Version labels must match exactly. If tests disagree on the latest date or a record is incomplete, open the linked records to review the test scope and limitations.</p>
+</section>
+</div>
+{% endblock %}

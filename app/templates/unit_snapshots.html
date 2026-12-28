@@ -1,0 +1,43 @@
+{% extends 'base.html' %}{% block content %}
+<div class="unit-review">
+<div class="eyebrow">STATISTICS · SAVED REVIEWS · EASTERN TIME</div>
+{% if row %}
+{% set v=d.value %}
+<h1>{{ v.period }} · Saved review</h1>
+<p>Saved by {{ d.author }} on {{ row.at|display_time }}. Later edits to cases and categories do not change this copy.</p>
+<div class="actions print-hide">
+<a class="button primary" href="/statistics/units/snapshots/{{ row.id }}/csv">Download saved CSV</a>
+<a class="button" href="/statistics/units/snapshots">Saved reviews</a>
+<a class="button" href="/statistics/units?{{ v.query }}">Current report</a>
+</div>
+<section class="panel">
+<h2>Saved counts</h2>
+{% if report.totals.unresolved %}<p class="unit-review-needed">{{ report.totals.unresolved }} sessions required review when these figures were saved.</p>{% endif %}
+<dl class="unit-list">{% for key,label in columns %}<div><dt>{{ label }}</dt>
+<dd>{{ report.totals[key] if report.totals[key] is not none else 'Unknown' }}</dd></div>{% endfor %}</dl>
+</section>
+<section class="panel"><h2>Grant categories at the time of review</h2>
+<div class="unit-table" role="region" aria-label="Saved grant counts" tabindex="0">
+<table><thead><tr><th>Category</th><th>Cases</th><th>Parents</th><th>Units</th><th>Unlocks</th><th>Items unlocked</th><th>Advanced pairs</th><th>Assisted items</th></tr></thead>
+<tbody>{% for grant in report.grants+[report.combined] %}<tr><th scope="row">{{ grant.name if not loop.last else 'All active mappings combined' }}</th>
+{% for k in ['cases','parents','units','unlock_events','successful_devices','advanced','assisted'] %}<td>{{ grant[k] }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>
+<h2>Saved counting rules · {{ v.version }}</h2>
+<ul>{% for rule in v.rules %}<li>{{ rule }}</li>{% endfor %}</ul>
+<details><summary>Default case types by category</summary>
+{% for name,labels in v.defaults.items() %}<p><b>{{ name }}</b> · {{ labels|join(', ') if labels else 'No case types assigned' }}</p>{% else %}<p>No active categories.</p>{% endfor %}</details>
+<p class="muted">CSV SHA-256 <code>{{ d.sha256 }}</code></p></section>
+{% else %}
+<h1>Saved reviews</h1>
+<p>These are dated copies of the completed unit report. Open a period to see its original figures and download the exact CSV.</p>
+<a class="button" href="/statistics/units">Current report</a>
+<section class="panel"><div class="scroll">
+<table><thead><tr><th>Reporting period</th><th>Saved</th><th>Saved by</th><th>Completed units</th><th>Requiring review</th></tr></thead>
+<tbody>{% for event,data in items %}<tr><th scope="row"><a href="/statistics/units/snapshots/{{ event.id }}">{{ data.value.period }}</a></th>
+<td>{{ event.at|display_time }}</td><td>{{ data.author }}</td><td>{{ data.value.report.totals.units }}</td><td>{{ data.value.report.totals.unresolved }}</td></tr>
+{% else %}<tr><td colspan="5">No saved reviews on this page.</td></tr>{% endfor %}</tbody></table></div>
+<div class="actions">{% if page>1 %}<a href="?page={{ page-1 }}">Newer reviews</a>{% endif %}{% if more %}<a href="?page={{ page+1 }}">Older reviews</a>{% endif %}</div></section>
+{% endif %}
+<p class="muted">For internal review only. Saving this copy does not submit a grant report or establish eligibility.</p>
+</div>
+{% endblock %}

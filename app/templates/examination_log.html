@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% from 'acquisition_index.html' import outcome_text %}
+{% block content %}
+<link rel="stylesheet" href="/static/examination_log.css?v=022">
+<script src="/static/examination_log.js?v=022" defer></script>
+<div class="exam-register">
+<div class="section-head"><div><div class="eyebrow">EXAMINATION REGISTER · EASTERN TIME</div>
+<h1>Examination Log</h1>
+<p>{{ total }} matching examination{{ 's' if total != 1 }}{% if selected_view %} · Saved view: {{ selected_view.name }}{% elif selected_preset %} · {{ presets[selected_preset][0] }}{% endif %}</p></div>
+<div class="actions"><a class="button" href="/examinations?{{ canonical }}&amp;format=csv">Export filtered CSV</a><a class="button" target="_blank" rel="noopener" href="/examinations?{{ canonical }}&amp;format=print">Print filtered sessions</a></div></div>
+
+<section class="panel print-hide"><h2>Standard views</h2>
+<div class="view-links">{% for key,definition in presets.items() %}<a href="/examinations?preset={{ key }}" class="{{ 'active-view' if selected_preset==key }}">{{ definition[0] }}</a>{% endfor %}</div>
+</section>
+
+<section class="panel print-hide column-settings"><div class="section-head"><div><h2>My columns</h2><span class="muted">Choose visible columns, order and widths for your account. Leave width blank for automatic sizing. Printing and CSV follow the visible order and exclude narrative notes.</span></div>{% if custom_columns %}<span class="status">Personal layout active</span>{% endif %}</div>
+<form method="post" action="/examinations/columns" data-column-form><input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="layout" value="{{ column_layout|join(',') }}" data-column-layout>
+<input type="hidden" name="widths" data-widths value="{% for k,v in widths.items() %}{{ k }}={{ v }}{{ ',' if not loop.last }}{% endfor %}">
+<div class="column-controls"><label>Freeze leading visible columns<select name="frozen">{% for value in range(4) %}<option value="{{ value }}" {{ 'selected' if frozen_columns==value }}>{{ value }}</option>{% endfor %}</select></label><button type="button" data-auto-width>Reset widths</button><button class="primary">Save my columns</button></div>
+<ol class="column-list" data-column-list>{% for key in column_layout %}<li class="column-choice" data-column="{{ key }}"><label><input type="checkbox" name="column" value="{{ key }}" {{ 'checked' if key in visible_columns }}> {{ column_labels[key] }}</label><span><input type="number" class="column-width" data-width value="{{ widths.get(key,'') }}" min="96" max="480" step="1" aria-label="Width in pixels for {{ column_labels[key] }}" placeholder="Auto"><button type="button" class="compact" data-move="up" aria-label="Move {{ column_labels[key] }} up">↑</button><button type="button" class="compact" data-move="down" aria-label="Move {{ column_labels[key] }} down">↓</button></span></li>{% endfor %}</ol>
+</form></section>
+
+<section class="panel print-hide"><div class="section-head"><h2>My saved views</h2><span class="muted">Filter settings only; free-text searches are not retained.</span></div>
+{% if saved_views %}<div class="saved-views">{% for view in saved_views %}<div>
+<a class="button {{ 'primary' if selected_view and selected_view.id==view.id }}" href="/examinations?view={{ view.id }}">{{ view.name }}</a>
+<form method="post" action="/examinations/views/{{ view.id }}/remove"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button type="submit" aria-label="Remove saved view {{ view.name }}">Remove</button></form>
+</div>{% endfor %}</div>{% else %}<p>No personal views saved.</p>{% endif %}
+</section>
+
+<section class="panel print-hide"><h2>Filter examinations</h2>
+<form method="get"><div class="exam-filters">
+<label>Evidence receipt year<input name="year" inputmode="numeric" maxlength="4" value="{{ '' if criteria.year=='all' else criteria.year }}" placeholder="All years"><small>Leave blank for all years.</small></label>
+<label>Agency<select name="agency"><option value="">Any agency</option><option value="internal" {{ 'selected' if criteria.get('agency')=='internal' }}>{{ lab.code }}</option><option value="outside" {{ 'selected' if criteria.get('agency')=='outside' }}>Outside agency</option></select></label>
+<label>Examiner<select name="examiner"><option value="">Any examiner</option><option value="mine" {{ 'selected' if criteria.get('examiner')=='mine' }}>My examinations</option>{% for examiner in examiners %}<option value="{{ examiner.id }}" {{ 'selected' if criteria.get('examiner')==examiner.id }}>{{ examiner.first_name }} {{ examiner.last_name }}</option>{% endfor %}</select></label>
+<label>Outcome<select name="outcome"><option value="">Any outcome</option>{% for value in ['In progress','Completed','Unable to complete','Cancelled'] %}<option {{ 'selected' if criteria.get('outcome')==value }}>{{ value }}</option>{% endfor %}</select></label>
+<label>Device group<select name="device"><option value="">Any device</option>{% for value,label in [('mobile','Mobile device'),('computer','Computer'),('iot','IoT device'),('cloud','Cloud / provider records'),('physical-sim','Physical SIM examination')] %}<option value="{{ value }}" {{ 'selected' if criteria.get('device')==value }}>{{ label }}</option>{% endfor %}</select></label>
+<label>Case type<select name="case_type"><option value="">Any case type</option>{% for value in case_types %}<option value="{{ value.id }}" {{ 'selected' if criteria.get('case_type')==value.id }}>{{ value.label }}</option>{% endfor %}</select></label>
+<label>Case status<select name="case_status"><option value="">Any case status</option>{% for value in case_statuses %}<option {{ 'selected' if criteria.get('case_status')==value }}>{{ value }}</option>{% endfor %}</select></label>
+<label>Evidence status<select name="evidence_status"><option value="">Any evidence status</option>{% for value in evidence_statuses %}<option {{ 'selected' if criteria.get('evidence_status')==value }}>{{ value }}</option>{% endfor %}</select></label>
+<label>FPR number<select name="fpr"><option value="">Any FPR state</option><option value="missing" {{ 'selected' if criteria.get('fpr')=='missing' }}>Missing FPR number</option></select></label>
+{% for name,label,placeholder,options in [('focus','Recorded activity or service','All records',focus_options),('grouping','Display','Separate sessions',groups),('sort','Order','Most recent session first',sorts)] %}
+<label>{{ label }}<select name="{{ name }}"><option value="">{{ placeholder }}</option>{% for key,caption in options.items() %}<option value="{{ key }}" {{ 'selected' if criteria.get(name)==key }}>{{ caption }}</option>{% endfor %}</select></label>
+{% endfor %}
+<label>Search<input name="q" maxlength="100" value="{{ search }}" placeholder="Case, incident, item, AOJ or FPR"></label>
+</div><div class="actions"><button class="primary">Apply filters</button><a class="button" href="/examinations?preset=current-year">Clear filters</a></div></form>
+
+<form method="post" action="/examinations/views" class="save-view"><input type="hidden" name="csrf" value="{{ s.csrf }}">
+{% for key,value in criteria.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+<label>Save these filters as a personal view<input name="name" required maxlength="60" placeholder="Example: My active mobile examinations"></label><button>Save view</button></form>
+</section>
+
+<section class="panel"><p class="muted">Each row represents one recorded session. Unlock and advanced action filters use the item history. Grant views use the current item classification. Requested services reflect intake. Counts are not grant totals.{% if criteria.get('grouping')=='parents' %} Sessions are grouped by submitted item on each page. Repeated sessions remain available. Order applies within each group.{% endif %}</p>
+<form method="post" action="/examinations/export-selected?{{ canonical }}" data-selection-form><input type="hidden" name="csrf" value="{{ s.csrf }}">
+{% for id in offpage %}<input type="hidden" name="examination_id" value="{{ id }}" data-off-page>{% endfor %}
+<div class="selected-export-actions print-hide"><button type="submit" class="primary" disabled data-export-selected>Export selected (<span data-selected-count>{{ selected_ids|length }}</span>)</button>
+<button type="submit" formaction="/examinations/fpr-review?{{ canonical }}" data-review-fpr disabled>Review selected FPRs</button>
+<button type="button" data-clear-selection>Clear selection</button>
+<span class="muted" data-selection-info aria-live="polite">Select up to 100 sessions across pages. Changing filters clears the selection.</span></div>
+<div class="exam-table" tabindex="0" role="region" aria-label="Filtered examination sessions"><table data-freeze="{{ frozen_columns }}">
+<thead><tr><th scope="col" class="select-column print-hide"><input type="checkbox" data-select-all aria-label="Select all examinations on this page"></th>{% for key in visible_columns %}<th scope="col" data-column="{{ key }}">{{ column_labels[key] }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in rows %}
+{% if criteria.get('grouping')=='parents' and loop.changed(row.evidence.id) %}<tr class="parent-row"><th colspan="{{ visible_columns|length+1 }}"><button type="button" data-parent="{{ row.evidence.id }}" aria-expanded="true">{{ row.case.incident_number }} · {{ row.evidence.item_number }} · {{ row.evidence.description }}</button></th></tr>{% endif %}
+<tr><td class="select-column print-hide"><input type="checkbox" data-item="{{ row.evidence.id }}" {{ 'checked' if row.exam.id in selected_ids }} name="examination_id" value="{{ row.exam.id }}" data-select-row aria-label="Select examination {{ row.evidence.item_number }} {{ row.exam.started|display_time }}"></td>{% for key in visible_columns %}{% set value=row['values'].get(key) %}<td data-column="{{ key }}">
+{% if loop.first and criteria.get('grouping') in ('targets','parents') %}<small class="exam-target">{{ row.component_label or ('Unresolved component' if row.exam.component_id else 'Submitted item') }}{% if row.component_kind %} · {{ row.component_kind }}{% endif %}</small>{% endif %}{% if key=='case' %}<a href="/cases/{{ row.case.id }}">{{ value }}</a>
+{% elif key=='evidence' %}<a href="/evidence/{{ row.evidence.id }}/examinations#{{ row.exam.id }}">{{ value }}</a>{% if row.component_kind %}<small>{{ row.component_kind }}</small>{% endif %}
+{% elif key=='fpr' and row.fpr_token %}<a href="/examinations/fpr/{{ row.case.id }}" data-fpr-edit="{{ row.case.id }}" data-revision="{{ row.fpr_token }}" data-incident="{{ row.case.incident_number }}" data-number="{{ row.case.fpr or '' }}" aria-label="Review FPR for {{ row.case.incident_number }}">{{ value or 'Add FPR' }}</a>
+{% elif key=='outcome' %}{{ outcome_text(value) }}
+{% elif value is not none and value != '' %}{{ value }}
+{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}</tr>
+{% else %}<tr><td colspan="{{ visible_columns|length + 1 }}" role="status">No examinations match this view.</td></tr>{% endfor %}</tbody></table></div>
+{% if pages > 1 %}<nav class="pagination" aria-label="Examination pages">{% if page > 1 %}<button type="submit" formaction="/examinations?{{ canonical }}&amp;page={{ page-1 }}" data-page>Previous</button>{% endif %}<span>Page {{ page }} of {{ pages }}</span>{% if page < pages %}<button type="submit" formaction="/examinations?{{ canonical }}&amp;page={{ page+1 }}" data-page>Next</button>{% endif %}</nav>{% endif %}
+</form></section></div>
+{% if 'fpr' in visible_columns %}
+<dialog data-fpr-dialog aria-labelledby="review-title">
+<form method="post" action="/examinations/fpr-save">
+<h2 id="review-title">Review FPR number</h2>
+<p data-case-summary></p>
+<p>This change applies to every item in the case. Completed report editions stay unchanged.</p>
+<input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="revision">
+<label>FPR number<input data-fpr-number required maxlength="100" autocomplete="off"></label>
+<label>Reason for update<input required name="reason" maxlength="1000" autocomplete="off"></label>
+<div class="actions"><button class="primary" type="submit">Save FPR number</button><button type="button" data-fpr-cancel>Cancel</button></div>
+</form></dialog>
+{% endif %}
+{% endblock %}

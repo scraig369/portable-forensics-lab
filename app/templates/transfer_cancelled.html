@@ -1,0 +1,8 @@
+<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<title>Transfer review</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><main><section class="panel">{% if rejected %}<h1>Review could not be confirmed</h1>
+<p>Return the screen to the examiner. Check the recorded history before starting a fresh review.</p>
+{% else %}<h1>Review cancelled</h1>
+<p>This review is closed. No transfer was recorded through it. Return the screen to the examiner.</p>
+<p>Examiner · Close this tab and check the custody history before starting another review.</p>
+{% endif %}</section></main></body></html>

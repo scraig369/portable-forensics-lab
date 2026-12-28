@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block content %}
+<link rel="stylesheet" href="/static/professional_summary.css">
+<article class="qualifications">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">{{ lab.name }}</p>
+      <h1>Examiner qualifications</h1>
+    </div>
+    <form class="actions print-hide" method="get" action="/lab-summary">
+      <label for="summary-person">Examiner</label>
+      <select id="summary-person" name="person">
+        {% for id, p in people.items() %}
+        <option value="{{ id }}"{% if id == examiner.id %} selected{% endif %}>{{ p.last_name }}, {{ p.first_name }}{% if id in namesakes %} ({{ p.username }}){% endif %} · {{ p.department }}{% if not p.active %} (inactive){% endif %}</option>
+        {% endfor %}
+      </select>
+      <button class="primary">View summary</button>
+    </form>
+  </div>
+  <section class="panel">
+    <div class="section-head">
+      <div>
+        <h2>{{ examiner.first_name }} {{ examiner.last_name }}{% if examiner.id in namesakes %} ({{ examiner.username }}){% endif %}{% if not examiner.active %} · Inactive account{% endif %}</h2>
+        <p>{{ examiner.rank }} · {{ examiner.department }}</p>
+      </div>
+      <p>As of <time datetime="{{ today }}">{{ today }}</time> · {{ lab.timezone_label }} time</p>
+    </div>
+    <div class="actions print-hide">
+      {% for kind, title in [('training','Training'), ('certifications','Certification'), ('testimony','Testimony')] %}
+      <a class="button" href="/lab/{{ kind }}?person={{ examiner.id|urlencode }}">{{ title }} records</a>
+      {% endfor %}
+      <button type="button" data-print-summary>Print summary</button>
+    </div>
+  </section>
+  {% if skipped %}
+  <p class="warning" role="alert">Partial summary. Excluded {{ skipped }} incomplete, invalid or future-dated record{{ 's' if skipped != 1 }}. Check the professional registers before relying on these figures.</p>
+  {% endif %}
+  <section class="panel" aria-labelledby="activity-title">
+    <h2 id="activity-title">Training and testimony</h2>
+    <p>Hours count in the year each course was completed. Testimony counts use the hearing date. Expert qualifications count only explicit “Yes” entries.</p>
+    {% macro totals(label, row) -%}
+    <tr><th scope="row">{{ label }}</th><td>{{ row.courses }}</td><td>{{ row.hours }}</td><td>{{ row.hearings }}</td><td>{{ row.qualified }}</td></tr>
+    {%- endmacro %}
+    <table class="activity" aria-labelledby="activity-title">
+      <thead><tr><th scope="col">Year</th><th scope="col">Courses completed</th><th scope="col">Training hours</th><th scope="col">Testimony entries</th><th scope="col">Qualified as expert</th></tr></thead>
+      <tbody>
+        {% for year, row in annual %}{{ totals(year, row) }}{% endfor %}
+        {{ totals('Career', career) }}
+      </tbody>
+    </table>
+  </section>
+  <section class="panel" aria-labelledby="cert-title">
+    <h2 id="cert-title">Certifications{% if credentials %} · {{ current }} current of {{ credentials|length }}{% endif %}</h2>
+    {% if credentials %}
+    <p>Active credentials count through the expiration date or indefinitely when marked “No expiration”. The recorded status stays unchanged.</p>
+    <table class="credentials" aria-labelledby="cert-title">
+      <thead><tr><th scope="col">Certification and issuer</th><th scope="col">Earned</th><th scope="col">Expiration</th><th scope="col">Recorded status</th><th scope="col">Standing today</th></tr></thead>
+      <tbody>
+      {% for c in credentials %}
+      <tr>
+        <th scope="row">{{ c.name }}<span>{{ c.issuer }}</span></th>
+        <td>{{ c.earned }}</td><td>{{ c.expires or 'No expiration' }}</td><td>{{ c.status }}</td>
+        <td><strong>{{ c.standing }}</strong></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p>No certifications to display.</p>{% endif %}
+  </section>
+  <p class="muted">Based on current register entries only. Zeros indicate no matching entries. Confirm credentials with the issuer before relying on them.</p>
+</article>
+{% endblock %}

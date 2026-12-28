@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block content %}
+<h1>Review FPR numbers</h1>
+<section class="panel">
+<p>Each case appears once. Multiple devices and cases may share an FPR number. Enter the assigned FPR for each case. Saving updates every linked item and examination. Completed report editions stay unchanged.</p>
+<form method="post" action="/examinations/fpr-save">
+<input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="revision" value="{{ revision }}">
+{% for c in cases %}<label>{{ c.incident_number }} · {{ c.name }} · Current FPR {{ c.fpr or 'unrecorded' }}
+<input name="fpr_{{ c.id }}" required maxlength="100" autocomplete="off" value="{{ c.fpr or '' }}"></label>{% endfor %}
+<label>Reason for update<input required name="reason" maxlength="1000" autocomplete="off"></label>
+<div class="actions"><button class="primary">Save reviewed FPR numbers</button><a href="/examinations">Cancel</a></div>
+</form></section>{% endblock %}

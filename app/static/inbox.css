@@ -1,0 +1,17 @@
+.inbox{max-width:1120px;margin:auto;overflow-wrap:anywhere}
+.inbox-row{display:flex;gap:8px 16px;align-items:baseline;flex-wrap:wrap;margin:7px 0}
+.inbox-row small{margin-left:auto;color:var(--muted)}
+.inbox .notice{margin:10px 0;border-left:4px solid var(--line)}
+.inbox .fresh{border-left-color:var(--accent)}
+.inbox .critical,.inbox .approved,.inbox .assigned,.inbox .soon{border-radius:4px;padding:3px 8px}
+.inbox .critical{background:#821e32;color:#fff}
+.inbox .approved{background:#146043;color:white}
+.inbox .assigned{background:#154986;color:#fff}
+.inbox .soon{background:#ffe3a2;color:#543300}
+.inbox .handoff{background:var(--bg);border-radius:6px;padding:10px 12px;margin:10px 0;white-space:pre-wrap}
+.inbox .handoff b{color:var(--accent)}
+.inbox .actions{margin-top:10px;flex-wrap:wrap}
+.inbox .assignment-state{display:inline-block;border-radius:4px;padding:3px 8px;font-size:.9em;font-weight:650}
+.inbox .assignment-current{background:#146043;color:#fff}
+.inbox .assignment-earlier{background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.inbox .assignment-unknown{background:#ffe3a2;color:#543300}

@@ -1,0 +1,25 @@
+.qualifications { max-width: 74rem; margin-inline: auto; overflow-wrap: anywhere; }
+.qualifications .actions { align-items: center; }
+.qualifications select { width: min(21rem, 100%); }
+.qualifications [data-print-summary] { margin-left: auto; }
+.qualifications table { font-variant-numeric: tabular-nums; }
+.qualifications tbody th { color: var(--text); }
+.qualifications tbody th span { display: block; color: var(--muted); font-weight: 400; }
+.qualifications .activity td, .qualifications .activity thead th:not(:first-child) { text-align: right; }
+.qualifications .activity tbody tr:last-child { background: var(--side); font-weight: 700; }
+.qualifications .credentials th:first-child { width: 37%; }
+.qualifications .credentials td:nth-child(2), .qualifications .credentials td:nth-child(3) { min-width: 7.5em; }
+@media print {
+  .qualifications { color-scheme: light; font: 10pt/1.35 Arial, sans-serif; }
+  .qualifications, .qualifications * {
+    color: #000 !important;
+    background: white !important;
+    border-color: #aaa !important;
+  }
+  .qualifications .panel { padding: 0; border: 0; margin-block: 12pt; }
+  .qualifications h2, .qualifications p, .qualifications .section-head { break-after: avoid; }
+  .qualifications thead th { position: static; }
+  .qualifications .eyebrow { font-size: 9pt; }
+  .qualifications h1 { font-size: 18pt; }
+  .qualifications h2 { font-size: 12pt; }
+}

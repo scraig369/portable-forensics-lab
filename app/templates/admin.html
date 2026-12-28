@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% block content %}
+{% if page == 'home' %}
+<div class="section-head"><h1>Administration</h1>
+  <a class="button primary" href="/admin/operations">Installation details</a>
+</div>
+<section class="panel">
+  <h2>Laboratory Configuration</h2>
+  <dl>
+    <dt>Laboratory</dt><dd>{{ lab.name }}</dd>
+    <dt>Parent agency</dt><dd>{{ lab.parent_agency }}</dd>
+    <dt>Time zone</dt><dd>{{ lab.timezone }}</dd>
+    <dt>Local reference</dt><dd>{{ lab.reference_label }}</dd>
+    <dt>Federal reference</dt><dd>{{ lab.federal_label }}</dd>
+  </dl>
+</section>
+<section class="panel">
+  <h2>Agency Directory</h2>
+  <a class="button primary" href="/admin/agencies">Manage agency directory</a>
+</section>
+<section class="panel">
+  <h2>Laboratory Administration</h2>
+  <div class="actions">
+    <a class="button" href="/admin/users">Personnel &amp; Access</a>
+    <a class="button" href="/admin/lookups">Workflow Settings</a>
+    <a class="button" href="/admin/grants">Grant Categories</a>
+    <a class="button" href="/admin/scope-templates">Legal scope templates</a>
+    <a class="button" href="/admin/audit">Audit history</a>
+  </div>
+</section>
+{% elif page == 'users' %}
+<h1>Personnel &amp; Access</h1>
+<p><a href="/admin">Back to Administration</a></p>
+<section class="panel scroll">
+  <h2>Personnel accounts</h2>
+  <table>
+    <thead><tr><th>Username / name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for account in users %}
+      <tr>
+        <td>{{ account.username }}<br><small>{{ account.first_name }} {{ account.last_name }}</small></td>
+        <td>{{ 'Lab Manager' if account.role == 'manager' else 'Forensic Examiner' }}</td>
+        <td>{{ 'Active' if account.active else 'Inactive' }}</td>
+        <td>
+          {% if account.id != u.id %}
+          <form method="post" action="/admin/users/{{ account.id }}">
+            <input type="hidden" name="csrf" value="{{ s.csrf }}">
+            <button name="action" value="toggle">{{ 'Deactivate' if account.active else 'Activate' }}</button>
+          </form>
+          <form method="post" action="/admin/users/{{ account.id }}">
+            <input type="hidden" name="csrf" value="{{ s.csrf }}">
+            <label>Role
+              <select name="role">
+                <option value="examiner" {{ 'selected' if account.role == 'examiner' else '' }}>Forensic Examiner</option>
+                <option value="manager" {{ 'selected' if account.role == 'manager' else '' }}>Lab Manager</option>
+              </select>
+            </label>
+            <button name="action" value="role">Change role</button>
+          </form>
+          {% endif %}
+          <details>
+            <summary>Reset password</summary>
+            <form method="post" action="/admin/users/{{ account.id }}">
+              <input type="hidden" name="csrf" value="{{ s.csrf }}">
+              <label>Temporary password
+                <input type="password" name="password" minlength="14" maxlength="128" required autocomplete="new-password">
+              </label>
+              <button name="action" value="reset">Reset</button>
+            </form>
+          </details>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+<section class="panel">
+  <h2>Create personnel account</h2>
+  <form method="post" action="/admin/users">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <div class="formgrid">
+      {% for key, label in [('username','Username'), ('first_name','First name'), ('last_name','Last name'), ('rank','Rank / title'), ('department','Department'), ('email','Department email')] %}
+      <label>{{ label }}<input name="{{ key }}" required></label>
+      {% endfor %}
+      <label>Role
+        <select name="role">
+          <option value="examiner">Forensic Examiner</option>
+          <option value="manager">Lab Manager</option>
+        </select>
+      </label>
+      <label>Temporary password
+        <input type="password" name="password" minlength="14" maxlength="128" required autocomplete="new-password">
+      </label>
+      <div class="actions"><button class="primary">Create account</button></div>
+    </div>
+  </form>
+</section>
+{% elif page == 'lookups' %}
+<h1>Workflow Settings</h1>
+<p><a href="/admin">Back to Administration</a></p>
+{% for title, groups in [('Editable settings', editable_domains), ('Protected settings', protected_domains)] %}
+<section class="panel">
+  <h2>{{ title }}</h2>
+  <div class="actions">
+  {% for name in groups %}
+    <a class="button" href="/admin/lookups?domain={{ name|urlencode }}">{{ name }}</a>
+  {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% elif page == 'domain' %}
+<h1>{{ domain }}</h1>
+
+<p><a href="/admin/lookups">Back to Workflow Settings</a></p>
+{% if domain_editable %}
+<section class="panel">
+  <h2>Add selection</h2>
+  <form class="formgrid" method="post" action="/admin/lookups">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <input type="hidden" name="domain" value="{{ domain }}">
+    <label>New selection<input name="label" required maxlength="200"></label>
+    <div class="actions"><button class="primary">Add selection</button></div>
+  </form>
+</section>
+{% endif %}
+<section class="panel scroll">
+  <table>
+    <thead><tr><th>Selection</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+    {% for selection in selections %}
+      <tr>
+        <td>{{ selection.label }}</td>
+        <td>{{ 'Active' if selection.active else 'Inactive' }}</td>
+        <td>
+          {% if can_toggle(selection) %}
+          <form method="post" action="/admin/lookups/{{ selection.id }}">
+            <input type="hidden" name="csrf" value="{{ s.csrf }}">
+            <button>{{ 'Deactivate' if selection.active else 'Activate' }}</button>
+          </form>
+          {% else %}<small>Protected</small>{% endif %}
+        </td>
+      </tr>
+    {% else %}<tr><td colspan="3">No selections configured.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

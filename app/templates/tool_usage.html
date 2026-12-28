@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% macro filter_inputs() -%}
+{% for key,value in criteria.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+{%- endmacro %}
+{% macro selector(key,title,options) -%}
+<label>{{ title }}<select name="{{ key }}"><option value="any">Any</option>
+{% for value,text in options %}<option value="{{ value }}" {{ 'selected' if criteria.get(key)==value }}>{{ text }}</option>{% endfor %}</select></label>
+{%- endmacro %}
+{% block content %}
+{% set t=report.totals %}
+<div class="tool-review">
+<div class="section-head">
+<div><div class="eyebrow">STATISTICS · EASTERN START DATE</div>
+<h1>Acquisition tools &amp; volume</h1><p>{{ span.label }} · {{ report.selection }}</p></div>
+<div class="actions print-hide">
+<a class="button" href="/module/7?{{ span.query }}">Statistics</a>
+{% for kind,label in [('csv','CSV'),('xlsx','Excel'),('pdf','PDF'),('png','PNG chart')] %}
+<a class="button {{ 'primary' if kind=='xlsx' }}" href="/statistics/tools?{{ query }}&amp;format={{ kind }}">{{ label }}</a>
+{% endfor %}</div></div>
+<section class="tool-summary" aria-label="Selected acquisitions">
+{% for key,title in [('attempts','Attempts'),('parents','Distinct parent items'),('assisted','Assisted items'),('known_bytes','Known acquisition bytes')] %}
+<div class="panel">{{ title }}<strong>{{ '{:,}'.format(t[key]) if t[key] is not none else 'Unknown' }}</strong></div>{% endfor %}</section>
+<section class="panel print-hide">
+<h2>Reporting period</h2>
+{% set report_year=(span.start or span.current)[:4] if span.year=='all' else span.year %}
+<div class="tool-period">
+<form method="get">{{ filter_inputs() }}<label>Year<input type="number" name="year" required min="1000" max="9999" value="{{ report_year }}"></label><button>View year</button></form>
+<form method="get">{{ filter_inputs() }}<label>Quarter year<input type="number" name="year" min="1000" max="9999" required value="{{ report_year }}"></label>
+<label>Calendar quarter<select name="quarter">
+{% for label in ['Jan – Mar','Apr – Jun','Jul – Sep','Oct – Dec'] %}
+<option value="{{ loop.index }}" {{ 'selected' if span.start and (span.start[5:]|int-1)//3==loop.index0 }}>Q{{ loop.index }} · {{ label }}</option>
+{% endfor %}</select></label><button>View quarter</button></form>
+<form method="get">{{ filter_inputs() }}<label>Start month<input type="month" name="month" value="{{ span.start or span.current }}" required></label>
+<label>End month (optional)<input type="month" name="end_month" value="{{ span.end if span.start and span.start!=span.end else '' }}"></label><button>View months</button></form>
+<form method="get">{{ filter_inputs() }}<input type="hidden" name="year" value="all"><button>All years</button></form></div>
+<h2>Filter attempts</h2>
+<form method="get">
+{% if span.start %}<input type="hidden" name="month" value="{{ span.start }}"><input type="hidden" name="end_month" value="{{ span.end }}">
+{% else %}<input type="hidden" name="year" value="{{ span.year }}">{% endif %}
+<div class="tool-filters">
+{{ selector('tool_id','Acquisition tool',choices.tool_id.items()) }}
+{{ selector('type_id','Extraction type',choices.type_id.items()) }}
+{{ selector('examiner','Examiner',[('mine','My attempts')]) }}
+{{ selector('result','Attempt result',[('Successful','Successful'),('Partial','Partial'),('Failed','Failed'),('In progress','In progress')]) }}
+{{ selector('assisted','External assistance',[('yes','Yes'),('no','No'),('unknown','Unknown')]) }}
+{{ selector('agency','Agency',[('internal','{{ lab.code }}'),('outside','Outside agency')]) }}
+</div><div class="actions"><button class="primary">Apply filters</button>
+<a class="button" href="/statistics/tools?{{ span.query }}">Clear filters</a></div></form>
+<p class="muted">Quick views replace the filters and keep this period.</p><div class="actions">
+{% for key,label in [('examiner=mine','My attempts'),('result=Failed','Failed attempts'),('agency=outside','Outside agencies'),('assisted=yes','External assistance')] %}
+<a href="/statistics/tools?{{ span.query }}&amp;{{ key }}">{{ label }}</a>
+{% endfor %}</div></section>
+<section class="panel">
+<h2>Results by attempt</h2>
+{% if not t.attempts %}<p role="status">No acquisition attempts match this period and selection.</p>{% endif %}
+<dl class="tool-bars">
+{% for label,key in results.items() %}<div><dt>{{ label }}</dt>
+<dd><progress aria-label="{{ label }}" value="{{ t[key] }}" max="{{ t.attempts or 1 }}"></progress><b>{{ t[key] }}</b></dd></div>{% endfor %}
+</dl>
+<p><strong>{{ t.unknown }} {{ "output has" if t.unknown==1 else "outputs have" }} no recorded size.</strong> Bytes include measured successful and partial outputs. Failed and ongoing attempts are excluded from volume. Unknown means no qualifying size was recorded. A measured zero stays zero.</p>
+<p class="muted">Repeated outputs count again. These bytes measure reported extraction sizes, separate from drive capacity and unique data examined. Parent and assisted item totals count each submitted item once across the selection. Do not add those columns across rows.</p>
+</section>
+{% for key,title in groups %}
+<section class="panel"><h2>{{ title }}</h2>
+{% if key=='trends' %}<p>{{ 'Monthly totals include months with no starts.' if monthly else 'Yearly totals show only years with matching starts.' }}</p>{% endif %}
+<div class="tool-scroll" tabindex="0" role="region" aria-label="{{ title }}"><table>
+<thead><tr><th scope="col">{{ title }}</th>
+{% for field,label in fields %}<th scope="col" title="{{ label }}">{{ {'parents':'Parents','successful':'Success','assisted':'Assisted','known_bytes':'Recorded bytes','unknown':'Missing sizes'}.get(field,label) }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in report[key] %}
+<tr><th scope="row">{{ row.name }}</th>{% for field,label in fields %}<td>{{ '{:,}'.format(row[field]) if row[field] is not none else 'Unknown' }}</td>{% endfor %}</tr>
+{% else %}<tr><td colspan="10">No matching data.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endfor %}
+</div>
+{% endblock %}

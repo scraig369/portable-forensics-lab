@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Agency directory</h1>
+
+<p><a href="/admin">Back to Administration</a></p>
+<section class="panel">
+<h2>Add agency</h2>
+<form class="formgrid" method="post">
+<input type="hidden" name="csrf" value="{{ s.csrf }}">
+<input type="hidden" name="active" value="yes">
+<label>Name<input name="name" required maxlength="200"></label>
+<label>Abbreviation<input name="abbreviation" required maxlength="50"></label>
+<div class="actions"><button class="primary">Add agency</button></div>
+</form>
+</section>
+<section class="panel">
+<h2>Existing agencies</h2>
+{% for a in agencies %}
+<form class="formgrid compact" method="post" action="/admin/agencies/{{ a.id }}">
+<input type="hidden" name="csrf" value="{{ s.csrf }}">
+<label>Name<input name="name" required maxlength="200" value="{{ a.name }}"></label>
+<label>Abbreviation<input name="abbreviation" required maxlength="50" value="{{ a.abbreviation or '' }}"></label>
+<label><input type="checkbox" name="active" value="yes" {{ 'checked' if a.active else '' }}> Active</label>
+<div class="actions"><button class="primary">Save agency</button></div>
+</form>
+{% endfor %}
+</section>
+{% endblock %}

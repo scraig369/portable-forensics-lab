@@ -1,0 +1,16 @@
+**
+!app/
+!app/**/*.py
+!app/*.py
+!app/templates/
+!app/templates/*.html
+!app/static/
+!app/static/*.js
+!app/static/*.css
+!app/report_templates/
+!app/report_templates/fallback/
+!app/report_templates/fallback/LiberationSans-*.ttf
+!app/report_templates/fallback/LICENSE.txt
+!labhost.py
+!runtime.lock
+!Dockerfile

@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% block content %}
+<h1>Grant Categories</h1><p><a href="/admin">Back to Administration</a> · <a href="/admin/lookups?domain=Case%20types">Manage case types</a></p>
+<p class="muted">Choose which case types appear in each grant category. Historical case records are preserved; reports use the current mappings. A case type can belong to more than one grant category.</p>
+<section class="panel"><h2>Add grant category</h2><form method="post" action="/admin/grants" class="inline-form"><input type="hidden" name="csrf" value="{{ s.csrf }}"><label>Name <input name="name" required maxlength="120"></label><button class="primary">Add category</button></form></section>
+{% for category in categories %}
+<section class="panel"><div class="section-head"><h2>{{ category.name }}{% if not category.active %} <small>(inactive)</small>{% endif %}</h2><form method="post" action="/admin/grants/{{ category.id }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="action" value="toggle"><button>{{ 'Deactivate' if category.active else 'Activate' }}</button></form></div>
+<div class="actions">{% for type in case_types if (category.id,type.id) in grant_links %}<form method="post" action="/admin/grants/{{ category.id }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="action" value="unlink"><input type="hidden" name="case_type_id" value="{{ type.id }}"><button title="Remove this mapping">{{ type.label }} ×</button></form>{% else %}<p>No case types assigned.</p>{% endfor %}</div>
+<form method="post" action="/admin/grants/{{ category.id }}" class="inline-form"><input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="action" value="link"><label>Add case type <select name="case_type_id" required><option value="">Select</option>{% for type in case_types if type.active and (category.id,type.id) not in grant_links %}<option value="{{ type.id }}">{{ type.label }}</option>{% endfor %}</select></label><button class="primary">Add mapping</button></form></section>
+{% endfor %}
+{% endblock %}

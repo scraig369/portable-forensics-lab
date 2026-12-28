@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% block content %}
+<h1>{{ 'Edit case' if c else 'New case' }}</h1><p class="muted">Times: {{ lab.timezone }}. * Required. Manual folder references are text only. Leave blank for automatic storage.</p>
+{% if message %}<div class="warning" role="alert">{{ message }}{% if stale %} <a href="/cases/{{ c.id }}/edit">Reload current case</a>{% endif %}</div>{% endif %}
+<section class="panel"><form method="post" id="case-form" data-external-required="{{ 'yes' if lab.require_external_reference else 'no' }}" data-internal-allowed="{{ 'yes' if lab.allow_internal_reference else 'no' }}" {% if c %}data-original-fpr="{{ c.fpr or '' }}" data-original-examiner="{{ c.primary_examiner_id }}" data-original-status="{{ c.status }}"{% endif %}>
+<input type="hidden" name="csrf" value="{{ s.csrf }}">{% if c %}<input type="hidden" name="revision" value="{{ revision }}">{% endif %}
+<div class="formgrid compact">
+<label>Case name *<input name="name" required maxlength="250" value="{{ v.name }}"></label>
+<label>Requesting agency *<select name="agency_id" required><option value="">Select agency</option>{% for x in agencies %}<option value="{{ x.id }}" data-internal="{{ 'yes' if x.internal else 'no' }}" {{ 'selected' if x.id==v.agency_id else '' }}>{{ x.name }}</option>{% endfor %}</select></label>
+<label>Agency case number *<input name="incident_number" required maxlength="100" value="{{ v.incident_number }}"></label>
+<label>{{ lab.reference_label }} <small id="reference-hint">{% if lab.require_external_reference %}Required for outside agencies{% else %}Optional{% endif %}</small><input name="aoj" maxlength="100" value="{{ v.aoj }}"></label>
+<label>{{ lab.federal_label }}<input name="fpr" maxlength="100" value="{{ v.fpr }}"><small>Devices and cases may share an FPR number.</small></label>
+<label>Case type *<select name="case_type_id" required><option value="">Select type</option>{% for x in types %}<option value="{{ x.id }}" {{ 'selected' if x.id==v.case_type_id else '' }}>{{ x.label }}</option>{% endfor %}</select></label>
+<label>Primary examiner *<select name="primary_examiner_id" required><option value="">Select examiner</option>{% for x in examiners %}<option value="{{ x.id }}" {{ 'selected' if x.id==v.primary_examiner_id else '' }}>{{ x.first_name }} {{ x.last_name }}{{ ' (inactive)' if not x.active else '' }}</option>{% endfor %}</select></label>
+<label>Received ({{ lab.timezone_label }}) *<input type="datetime-local" name="received" required value="{{ v.received }}"></label>
+<label>Priority *<select name="priority">{% for x in priorities %}<option {{ 'selected' if x==v.priority else '' }}>{{ x }}</option>{% endfor %}</select></label>
+{% if c %}<label>Status *<select name="status">{% for x in statuses %}{% if x!='Closed' or c.status=='Closed' %}<option {{ 'selected' if x==v.status else '' }}>{{ x }}</option>{% endif %}{% endfor %}</select></label>{% endif %}
+<label>Expected completion<input type="date" name="expected_completion" value="{{ v.expected_completion }}"></label>
+<label>Manual folder reference<input name="nas_folder" maxlength="1000" value="{{ v.nas_folder }}"></label>
+{% for k,field in profile_fields.items() %}<label{% if k=='involved_parties' %} class="full-width"{% endif %}>{{ field[0] }}{% if k=='involved_parties' %}<textarea name="case_{{ k }}" maxlength="{{ field[1] }}" rows="2">{{ v['case_'~k] }}</textarea>{% else %}<input name="case_{{ k }}" type="{{ 'date' if k=='incident_date' else 'text' }}" maxlength="{{ field[1] }}" value="{{ v['case_'~k] }}">{% endif %}</label>{% endfor %}
+<label class="full-width">Case administrative notes<textarea name="admin_notes" maxlength="10000" rows="4">{{ v.admin_notes }}</textarea><small>Operational updates and outstanding requirements. Changes are automatically audited.</small></label>
+{% if c %}<label class="full-width" id="reason-field">Reason for consequential action<textarea name="reason" maxlength="1000" rows="2">{{ v.reason }}</textarea><small>Required for FPR changes, examiner reassignment, cancellation or reopening. Routine changes are audited automatically.</small></label>{% endif %}
+</div><button class="primary" {% if stale %}disabled{% endif %}>Save case</button> <a href="{{ '/cases/' ~ c.id if c else '/cases' }}">Cancel</a></form></section>{% endblock %}

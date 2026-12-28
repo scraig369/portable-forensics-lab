@@ -1,0 +1,17 @@
+.register{--accent:#76e4de;--heading:#ffda7b}
+[data-theme=light] .register{--accent:#00655f;--heading:#744709}
+.register :is(h1,h2){color:var(--heading)}
+.register summary,.register dt,.register [role=status]{color:var(--accent);font-weight:700}
+.register summary{cursor:pointer;padding:.7rem 0}
+.register .due,.register [role=alert]{background:#ffe3d9;color:#802106;padding:.25rem .6rem;border-radius:.3rem}
+.labnav{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.labnav :is(input,select){width:auto;max-width:100%}
+.labgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:.85rem;margin:1rem 0}
+.labgrid dd{margin:.3rem 0;white-space:pre-wrap}
+.labrow{border-top:1px solid #78879866;padding:.45rem;overflow-wrap:anywhere}
+.labrow:target{outline:2px solid var(--accent);scroll-margin:6rem;padding:.8rem}
+.budget-grid{overflow-x:auto;margin-top:1rem}
+.budget-grid table{width:100%;border-collapse:collapse;min-width:720px}
+.budget-grid :is(td,th){padding:.75rem .6rem;text-align:right;border-bottom:1px solid #78879866;font-variant-numeric:tabular-nums}
+.budget-grid th:first-child{text-align:left;max-width:26rem;overflow-wrap:anywhere}
+.budget-grid tbody tr:last-child{font-weight:700;color:var(--accent);background:#43938622}

@@ -1,0 +1,44 @@
+{% extends 'base.html' %}{% block content %}
+<link rel="stylesheet" href="/static/lab.css">
+<div class="register">
+<div class="labnav">{% for k,title in tabs.items() %}<a class="button {{ 'primary' if kind==k }}" href="/lab/{{ k }}">{{ title }}</a>{% endfor %}</div>
+<div class="labnav">
+<a href="/lab-summary{% if person %}?person={{ person|urlencode }}{% endif %}">Examiner qualifications</a>
+<a href="/lab-validation">Asset validation review</a>
+{% if u.role=="manager" %}<a href="/lab-budget">Annual expenditures</a>{% endif %}
+</div>
+<h1>{{ tabs[kind] }}</h1>
+{% if saved and not error %}<p role="status">Record saved.</p>{% endif %}
+{% if kind=='expenses' %}<p>Enter each actual cost once in USD. Use a unique reference for each invoice line. Purchase and renewal estimates on asset records are excluded.</p>{% endif %}
+{% if can_add %}<details class="panel" {{ 'open' if record or error }}><summary>{{ 'Edit record' if record else '+ Add record' }}</summary>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="/lab/{{ kind }}{% if record %}?edit={{ record.id }}{% endif %}">
+<input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="revision" value="{{ record.revision if record else 0 }}">
+<div class="labgrid">
+{% if personal and u.role=='manager' and not record %}<label>Examiner<select name="owner">{% for id,name in people.items() %}<option value="{{ id }}" {{ 'selected' if id==owner }}>{{ name }}</option>{% endfor %}</select></label>
+{% else %}<p>Recorded for {{ people[owner] }}</p>{% endif %}
+{% if linked %}<label>Linked equipment or software<select name="parent" {{ 'required' if kind!='expenses' }}><option value="">Choose record{{ ' (optional)' if kind=='expenses' }}</option>{% for id,name in assets.items() %}<option value="{{ id }}" {{ 'selected' if id==parent }}>{{ name }}</option>{% endfor %}</select></label>{% endif %}
+{% for k,req in spec.items() %}<label>{{ k }}{{ '' if req else ' (optional)' }}
+{% if k in options %}<select name="{{ k }}" {{ 'required' if req }}><option value="">Select</option>{% for v in options[k].split(';') %}<option {{ 'selected' if data.get(k)==v }}>{{ v }}</option>{% endfor %}</select>
+{% elif k in ['Notes','Specifications','Course description','Expected result','Actual result','Limitations'] %}<textarea name="{{ k }}" maxlength="3000" {{ 'required' if req }}>{{ data.get(k,'') }}</textarea>
+{% else %}<input type="{{ 'date' if is_date(k) else 'text' }}" name="{{ k }}" maxlength="3000" value="{{ data.get(k,'') }}" {{ 'required' if req }}>{% endif %}</label>{% endfor %}
+</div><button class="primary">Save record</button> <a href="/lab/{{ kind }}">Cancel</a></form></details>{% endif %}
+<section class="panel">
+<form method="get" class="labnav"><input aria-label="Search records" name="q" value="{{ q }}" placeholder="Search records">
+{% if personal %}<select name="person" aria-label="Examiner"><option value="">All examiners</option>{% for id,name in people.items() %}<option value="{{ id }}" {{ 'selected' if id==person }}>{{ name }}</option>{% endfor %}</select>{% endif %}
+{% if dated %}<input name="year" aria-label="Year" placeholder="All years" pattern="[0-9]{4}" value="{{ year }}">{% endif %}
+<button class="primary">Apply</button><a href="/lab/{{ kind }}">Reset</a><button name="export" value="true">Export CSV</button><button name="download" value="xlsx">Export Excel</button><button name="download" value="pdf">Export PDF</button></form>
+<h2>{{ rows|length }} records{% if kind=='training' %} · {{ total }} hours in selection{% if not year %} · {{ annual }} in {{ current }}{% endif %}{% elif kind=='expenses' %} · {{ '${:,.2f}'.format(total) }} spent{% endif %}</h2>
+{% if breakdown and rows %}<div class="labgrid">{% for name,values in breakdown.items() %}<table><thead><tr><th>{{ name }}</th><th>Spent</th></tr></thead><tbody>{% for label,amount in values|dictsort %}<tr><td>{{ label }}</td><td>{{ '${:,.2f}'.format(amount) }}</td></tr>{% endfor %}</tbody></table>{% endfor %}</div>{% endif %}
+{% for r in rows %}<details class="labrow" id="entry-{{ r.id }}"><summary>{{ r.data[spec|first] }} · {{ r.target or r.who }}{% if r.sort!='9999' %} · {{ r.sort }}{% endif %}{% if r.due %} <strong class="due">{{ r.due }}</strong>{% endif %}</summary>
+<p>{{ r.who }} · Revision {{ r.rev }}</p><dl class="labgrid">{% for k,v in r.data.items() if v %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>
+{% for doc in docs.get(r.id,[]) %}<p><a href="/lab-documents/{{ doc.id }}">{{ doc.title }} · PDF</a> · Revision {{ doc.revision }} · {{ people[doc.actor] }}</p>{% endfor %}
+{% if r.attach %}<details><summary>Attach supporting PDF</summary>
+<form method="post" enctype="multipart/form-data" action="/lab-documents/{{ r.id }}">
+<input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="revision" value="{{ r.rev }}">
+<label>Document title<input name="title" maxlength="120" required></label>
+<label>PDF up to 10 MiB<input name="document" type="file" accept="application/pdf" required></label>
+<button class="primary">Attach PDF</button></form></details>{% endif %}
+{% if r.editable %}<a class="button primary" href="/lab/{{ kind }}?edit={{ r.id }}">Edit record</a>{% endif %}</details>
+{% else %}<p>No records match this selection.</p>{% endfor %}</section></div>
+{% endblock %}

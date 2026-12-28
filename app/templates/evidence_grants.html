@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% macro labels(ids) %}{% for id in ids %}{{ names[id] }}{% if not loop.last %}, {% endif %}{% else %}None{% endfor %}{% endmacro %}
+{% macro form_fields(mode) %}
+  <input type="hidden" name="csrf" value="{{ s.csrf }}">
+  <input type="hidden" name="revision" value="{{ revision }}">
+  <input type="hidden" name="mode" value="{{ mode }}">
+{% endmacro %}
+{% block content %}
+<div class="grant-item">
+<h1>Grant classification for item #{{ e.item_number }}</h1>
+<p>{{ c.incident_number }} · {{ c.name }} · {{ e.description }}</p>
+<div class="actions">
+  <a class="button" href="/cases/{{ c.id }}/evidence/{{ e.id }}">Evidence record</a>
+  <a class="button" href="/admin/grants">Grant category settings</a>
+</div>
+<section class="panel">
+  <h2>Current classification</h2>
+  <p>Case type · {{ case_type.label }}</p>
+  <p>Active defaults · {{ labels(defaults) }}</p>
+  {% if selected is none %}
+  <p><strong>Following case-type defaults</strong></p>
+  {% else %}
+  <p><strong>Item override</strong> · {{ labels(selected) }}</p>
+  {% for g in categories if not g.active and g.id in selected %}
+  <p class="warning">{{ g.name }} is inactive. Current totals exclude it. Saving a new selection removes it from the override.</p>
+  {% endfor %}
+  {% endif %}
+  <p>Grant categories support reporting. Confirm eligibility against the applicable grant instructions.</p>
+</section>
+<section class="panel">
+  <h2>Override this item only</h2>
+  <p>Select all applicable categories. Clear every checkbox to exclude this item from all categories. An override stays in place when defaults change.</p>
+  <form method="post" action="/evidence/{{ e.id }}/grants">
+    {{ form_fields('override') }}
+    <fieldset><legend>Active grant categories</legend>
+      {% for g in categories if g.active %}
+      <label><input type="checkbox" name="category_id" value="{{ g.id }}" {{ 'checked' if g.id in (defaults if selected is none else selected) }}> {{ g.name }}</label>
+      {% else %}<p>No active categories.</p>{% endfor %}
+    </fieldset>
+    <p><label>Reason for override<textarea name="reason" required maxlength="1000" rows="2"></textarea></label></p>
+    <button class="primary" type="submit">Save item override</button>
+  </form>
+</section>
+{% if selected is not none %}
+<section class="panel">
+  <h2>Restore automatic classification</h2>
+  <p>This item will follow the current defaults and any future changes to those defaults.</p>
+  <form method="post" action="/evidence/{{ e.id }}/grants">
+    {{ form_fields('default') }}
+    <p><label>Reason for reset<textarea name="reason" required maxlength="1000" rows="2"></textarea></label></p>
+    <button type="submit">Use case-type defaults</button>
+  </form>
+</section>
+{% endif %}
+<section class="panel">
+  <h2>Correction history</h2>
+  {% for event in history|reverse %}
+  {% set d = event.detail %}
+  <article>
+    <h3>Revision {{ d.revision }} · {{ event.at|display_time }} {{ lab.timezone_label }} · {{ actors[event.actor_id] }}</h3>
+    <p>{{ types[d.case_type_id] }} · Defaults at the time · {{ labels(d.defaults) }}</p>
+    <p>Previous · {% if d.previous is none %}Case-type defaults{% else %}{{ labels(d.previous) }}{% endif %}</p>
+    <p>New · {% if d.selection is none %}Case-type defaults{% else %}{{ labels(d.selection) }}{% endif %}</p>
+    <p>{{ d.reason }}</p>
+  </article>
+  {% else %}<p>No corrections recorded.</p>{% endfor %}
+</section>
+</div>
+{% endblock %}

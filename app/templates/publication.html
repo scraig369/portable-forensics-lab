@@ -1,0 +1,180 @@
+{% extends 'base.html' %}{% block content %}
+<link rel="stylesheet" href="/static/publication.css?v=fer022">
+<link rel="stylesheet" href="/static/pickup.css?v=090">{% set url='/workspace/'+r.id %}{% set fer=r.kind=='FER' %}
+{% macro tokens() %}<input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="revision" value="{{ r.revision }}">{% endmacro %}
+{% macro editor(k,label) %}<h3>{{ label }}</h3><div class="prose" data-section="{{ k }}" role="textbox" aria-label="{{ label }}" contenteditable="true">{{ d.get(k,'')|safe }}</div>{% endmacro %}
+{% if fer %}<div class="fer-workspace">{% endif %}
+<div class="eyebrow">{{ r.kind }} · {{ status_badge(r.status) }} · {{ c.incident_number }} · ID {{ r.id[:8] }}</div><h1>{{ r.title }}</h1>
+<a href="/cases/{{ c.id }}/reports">Case reports</a> · <a href="/report-profile" target="_blank" rel="noopener">Examiner profile and CV</a>
+{% if r.status=='Retired' or retire_allowed and not editing %}
+<section class="panel"><h2>{{ 'Retired draft' if r.status=='Retired' else 'Saved draft' }} (read-only)</h2><p>This draft has never been frozen, finalized or delivered. It does not satisfy report coverage or count as a released report.</p>
+{% for event in events if event.action=='publication_retire' %}<p><strong>Retired</strong> · {{ event.at|display_time }} {{ lab.timezone_label }} · {{ event.detail.actor }}</p><p class="retired-text">{{ event.detail.comments }}</p>{% endfor %}
+<p>Evidence covered: {% for it in d.facts['items'] %}#{{ it.number }} · {{ it.description }}{% if not loop.last %}; {% endif %}{% endfor %}</p>
+{% for key,label in [('summary','Case summary'),('lab_intro','Lab introduction'),('methods','Process and methods'),('conclusions','Conclusions'),('limitations','Limitations'),('references','Attachments and included files')] %}{% if d.get(key) %}<h3>{{ label }}</h3><div class="retired-text">{{ d[key]|striptags }}</div>{% endif %}{% endfor %}
+<h3>{{ 'Findings & Analysis' if fer else 'Processing notes' }}</h3>
+{% for block in d.blocks %}{% if block.kind=='text' %}<p class="retired-text">{{ block.html|striptags }}</p>{% elif block.kind=='note' %}<p class="retired-text">{{ block.text }}</p>{% endif %}{% for pic in block.get('images',[]) %}<p>Retained figure · {{ pic.caption }} · SHA-256 <code>{{ pic.sha256 }}</code> · <a href="{{ url }}/image/{{ pic.id }}">View figure</a></p>{% endfor %}{% endfor %}
+<details><summary>Retained draft record</summary><pre class="retired-text">{{ d|tojson(indent=2) }}</pre></details></section>
+{% endif %}
+{% if editing %}
+<script defer src="/static/publication.js?v=014a"></script>
+<div id="writer" data-url="{{ url }}" data-blocks="{{ d.blocks|tojson|forceescape }}">
+<div class="ribbon"><nav>{% for id,name in [('intro','Summary'),('scope','Inventory'),('tools','Acquisition'),('analysis','Findings'),('outcome','Conclusions'),('package','Files'),('review','Review')] %}<a href="#{{ id }}">{{ name }}</a> {% endfor %}</nav>
+<div class="actions" id="format">{% for cmd,label in [('bold','Bold'),('italic','Italic'),('underline','Underline'),('h2','Heading'),('h3','Subheading'),('p','Body'),('insertUnorderedList','Bullets'),('insertOrderedList','Numbering'),('table','Table'),('createLink','Link')] %}<button data-cmd="{{ cmd }}">{{ label }}</button>{% endfor %}
+<button id="save" class="primary">Save</button><span id="feedback" role="status">{{ "New draft" if ('attempts' not in d and not d.get('legacy')) else "Draft loaded" }}</span><span id="saved-rev">Revision {{ r.revision }}</span></div></div>
+<section class="panel" id="intro">{{ editor('summary','Case summary') }}
+{% if fer %}
+{{ editor('lab_intro','Lab introduction (required)') }}
+<span class="hint">Edit the location and wording to reflect this examination.</span>
+{% if legacy_methods %}
+{{ editor('methods','Saved procedures from earlier draft') }}
+<label><input id="confirmed" type="checkbox" {{ 'checked' if d.get('confirmed') }}> I reviewed these procedures for inclusion in the case summary. Clear this text to omit it.</label>
+{% endif %}
+{% else %}
+{{ editor('methods','Process and methods') }}
+<label><input id="confirmed" type="checkbox" {{ 'checked' if d.get('confirmed') }}> I reviewed and corrected the process to match the actual work. Unconfirmed procedures are omitted.</label>
+{% endif %}</section>
+<section class="panel" id="scope"><h2>Evidence submitted</h2><p>Intake and tool records reflect the date this draft was created. Review selected photographs individually.{% if fer %} <br><strong>Examination dates in this draft</strong> · Started {{ dates[0] }} · Completed {{ dates[1] }}<br>Dates come from the selected items’ examination records. Update intake and tool records to refresh them. Completion requires a completed examination for every item and no unfinished examinations.<br> Choose up to four photos per inventory page. Photos resize automatically. You can send additional photos to Attachments.{% endif %}</p><form action="{{ url }}/update" method="post">{{ tokens() }}<button>Update intake and tool records</button> Review changes after an update.</form>
+{% for it in d.facts['items'] %}{% set row=d.get('items',{}).get(it.id,{}) %}
+<article data-item="{{ it.id }}" data-number="{{ it.number }}"><h3>Item #{{ it.number }} · {{ it.description }}</h3>
+{% if fer %}
+<div class="authority-fields">
+<span>Search authority · {{ it.facts.get('Authority') or 'Not recorded' }}</span>
+<label>Date of Search Authority <input type="date" class="authority-date" aria-label="Date of Search Authority for item {{ it.number }}" value="{{ row.get('authority_date','') }}"></label>
+</div>
+<select aria-label="Finding for {{ it.number }}" class="designation"><option value="">Choose finding</option>{% for label in choices %}<option {{ 'selected' if row.get('designation')==label }}>{{ label }}</option>{% endfor %}</select>{% endif %}
+<details><summary>Inventory and photos</summary><table>{% for k,v in it.facts.items() if v %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</table>
+{% for key in it.extras %}<label>{{ key }} <input data-extra="{{ key }}" value="{{ row.get('extras',{}).get(key,'') }}"></label>{% endfor %}
+{% if fer and it.photos %}
+<p class="photo-count" role="status"></p><div class="intake-grid">
+{% endif %}
+{% for p in it.photos %}
+{% set saved=row.get('photos',[])|selectattr('id','equalto',p.id)|first %}
+<div data-photo="{{ p.id }}">
+{% if fer %}
+<img src="{{ url }}/intake/{{ p.id }}" alt="Intake photo {{ loop.index }} · {{ p.caption }}" loading="lazy">
+<label>Photo {{ loop.index }}
+<select class="placement" aria-label="Placement for photo {{ loop.index }} of item {{ it.number }}">
+<option value="">Leave out</option>
+<option value="page" {{ 'selected' if saved and saved.get('inventory',saved.id==row.photos[0].id) }}>Inventory page</option>
+<option value="attachment" {{ 'selected' if saved and not saved.get('inventory',saved.id==row.photos[0].id) }}>Attachments</option>
+</select></label>
+{% else %}<label><input type="checkbox" class="include" {{ 'checked' if saved }}> Include photo {{ loop.index }}</label>{% endif %}
+<input class="caption" aria-label="Caption for photo {{ loop.index }} of item {{ it.number }}" value="{{ saved.caption if saved else p.caption }}">
+<span class="image-choice" data-class="{{ saved.classification if saved else 'ordinary' }}" data-omit="{{ '1' if saved and saved.omit else '0' }}"></span>
+</div>
+{% endfor %}
+{% if fer and it.photos %}</div>{% elif fer %}<p>No intake photos recorded for this item.</p>{% endif %}
+</details></article>{% endfor %}</section>
+<section class="panel" id="tools" data-equipment="{{ equipment|tojson|forceescape }}">
+{% for group in ['hardware','software'] %}
+<div class="tools-group" data-group="{{ group }}">
+<div class="tool-title"><h2>{{ group|title }} used</h2><button type="button" data-add="{{ group }}">+ Add {{ group }}</button></div>
+<div class="tool-list"></div>
+{% set old='hardware' if group=='hardware' else 'signatures' %}
+{% if d.get(old) %}<label class="previous">Previous {{ group }} notes<textarea id="{{ old }}">{{ d[old] }}</textarea></label>{% endif %}
+</div>
+{% endfor %}
+<h2>Acquisition and verification</h2>{% for a in d.facts.attempts %}{% set v=d.get('attempts',{}).get(a.id,{}) %}
+<article data-attempt="{{ a.id }}"><label><input type="checkbox" class="include" {{ 'checked' if v.get('include',true) }}> Item #{{ a.number }} · {{ a.tool }} {{ a.version }} · {{ a.type }} · {{ a.result }} · {{ a.started }}</label>
+{% for e in a.events %}<p>{{ e }}</p>{% endfor %}
+<details><summary>Build a narrative from confirmed steps</summary>{% for x in flags %}<label><input type="checkbox" class="flag" value="{{ x }}" {{ 'checked' if x in v.get('flags',a.flags) }}> {{ x }}</label>{% endfor %}
+<select><option value="">Workstation</option>{% for x in lab.stations %}<option {{ 'selected' if v.get('workstation')==x }}>{{ x }}</option>{% endfor %}</select><button type="button" class="generate" data-mismatch="{{ 'yes' if ' — Mismatch (' in (a.events|join(' ')) else 'no' }}">Generate narrative</button><span class="hint">Adds a paragraph to the text below. Review it against the verification records.</span></details>
+<textarea aria-label="Verification narrative" placeholder="Document procedures, mismatches and exceptions">{{ v.get('narrative','') }}</textarea></article>{% endfor %}</section>
+<section class="panel" id="analysis"><h2>{{ 'Findings & Analysis' if fer else 'Processing notes' }}</h2>
+<div class="insert-bar">
+{% if fer %}<button id="insert" class="primary" aria-controls="picker">Insert Bench Note ({{ options|length }})</button>{% endif %}
+<select id="photo-item" aria-label="Photo for evidence item">{% if d.facts['items']|length>1 %}<option value="">Choose photo item</option>{% endif %}{% for it in d.facts['items'] %}<option value="{{ it.id }}">Item #{{ it.number }}</option>{% endfor %}</select>
+<button type="button" id="add-photo">Add photo</button><input type="file" id="picture" accept="image/png,image/jpeg" hidden>
+<span>Paste a screenshot with Ctrl+V in the text below.</span>
+</div>
+{% if fer %}
+<div id="picker">
+<div class="note-filters"><strong>Device bench notes</strong>
+<input type="search" aria-label="Search device notes" placeholder="Search notes or tags" id="search">
+<select id="note-item" aria-label="Filter notes by item"><option value="">All report items</option>{% for it in d.facts['items'] %}<option value="{{ it.id }}">Item #{{ it.number }}</option>{% endfor %}</select>
+<label><input type="checkbox" id="marked"> Marked only</label>
+<span id="note-count" role="status"></span></div>
+<div id="choices">
+{% for n in options %}<article data-note="{{ n.id }}" data-eid="{{ n.eid }}" data-rev="{{ n.revision }}" data-mark="{{ n.marked|int }}"
+ data-binding="{{ n.source }}" data-screens="{{ n.screens|tojson|forceescape }}">
+<div><strong>{{ '★ Marked · ' if n.marked }}Item #{{ (d.facts['items']|selectattr('id','equalto',n.eid)|first).number }} · {{ n.at }} · Revision {{ n.revision }} · {{ n.photos }} photo{{ '' if n.photos==1 else 's' }}</strong>
+<p>{{ n.text }}</p></div>
+<div class="note-actions"><button type="button" class="whole-note" title="Include the full note and all its screenshots">Insert here</button>
+<button type="button" class="choose-note" aria-haspopup="dialog">Choose content</button></div></article>{% endfor %}
+</div>
+<p id="no-matches" hidden>No matching notes. Clear the filters or check the items covered by this report.</p>
+<dialog id="note-selection" aria-labelledby="selection-title">
+<h3 id="selection-title">Choose Bench Note content</h3>
+<p id="selection-source"></p>
+<label for="selection-mode">Text to include</label>
+<select id="selection-mode" autofocus>
+<option value="excerpt">Highlighted excerpt</option>
+<option value="all">All text</option>
+<option value="none">No text</option>
+</select>
+<div id="excerpt-tools">
+<label for="selection-text">Highlight one continuous passage below.</label>
+<textarea id="selection-text" rows="6" readonly spellcheck="false"></textarea>
+</div>
+<fieldset id="selection-screens"><legend>Choose screenshots</legend>
+<div id="screen-options"></div></fieldset>
+<section class="selection-preview" aria-labelledby="selected-title">
+<h4 id="selected-title">Review before inserting</h4>
+<p id="selected-summary" role="status"></p>
+<pre id="selected-text"></pre>
+<ul id="selected-images"></ul>
+</section>
+<div class="actions">
+<button type="button" id="apply-selection" class="primary" disabled>Insert selection</button>
+<button type="button" id="cancel-selection">Cancel</button>
+</div>
+</dialog>
+</div>{% endif %}
+<p class="hint">Place the cursor in your narrative before inserting. To pair two screenshots, place them together for the same item and set both to Half width.</p>
+<div id="flow"></div></section>
+<section class="panel" id="outcome">{{ editor('conclusions','Conclusions') }}{{ editor('limitations','Limitations') }}</section>
+<section class="panel" id="package">{{ editor('references','Attachments and included files') }}
+<form action="{{ url }}/scan" method="post">{{ tokens() }}<button>Scan package and update examiner profile</button> {% if fer %}Copies the current CV into this case. A rescan resets selections to Lab only. Audience labels document intended recipients. Review files separately before delivery.{% endif %}</form>
+{% if d.author %}<p>{{ d.author.name }} · {{ d.author.department }} {% if fer %} · CV {{ 'included' if d.cv else 'missing' }} · Glossary {{ 'included' if d.glossary else 'missing' }}{% endif %}</p>{% endif %}
+{% for file in d.files %}
+<label class="package-file">
+<span title="{{ file.path }}">{% if file.path==d.cv %}{{ d.author.name }} — CV.pdf{% else %}{{ file.path }}{% endif %}</span>
+<span>{{ file.size|filesizeformat }}</span>
+<select aria-label="Audience for {{ file.path }}" data-path="{{ file.path }}">{% for a in ['Lab only','Investigator','Discovery','Both'] %}<option {{ 'selected' if a==file.audience }}>{{ a }}</option>{% endfor %}</select></label>
+{% endfor %}</section>
+<section class="panel" id="review"><h2>Review report</h2>
+{% if not arial %}<p>PDF reports use Liberation Sans. Word reports use Arial.</p>{% endif %}
+<form action="{{ url }}/preview" method="post" target="_blank">{{ tokens() }}<select name="variant" autocomplete="off" aria-label="Preview version"><option value="original" selected>Original</option><option value="sanitized">Sanitized</option></select><button class="{{ 'primary fer-preview' if fer }}">Preview PDF</button> <button type="submit" data-download>Download draft PDF</button>{% if fer %} <span class="hint">Preview opens a new tab. Both options keep your draft editable.</span>{% endif %}</form>
+<div id="review-errors" role="alert" tabindex="-1" hidden></div>
+<form action="{{ url }}/freeze" method="post">{{ tokens() }}<label><input type="checkbox" name="checked"> I reviewed the text, images, designations and package inventory.</label><button class="primary">{{ 'Submit for manager QA' if fer and u.role!='manager' else 'Freeze for final review' }}</button></form></section>
+</div>{% endif %}
+{% if retire_allowed %}<section class="panel"><details><summary>Retire unused draft</summary><p>Manager only. Retains the saved draft and its figures permanently in history. Does not release a report or satisfy required coverage. Save any edits before retiring.</p><form method="post" action="{{ url }}/retire" data-retire-draft>{{ tokens() }}<label>Reason for retiring draft<textarea name="reason" required maxlength="1000"></textarea></label><label><input type="checkbox" name="confirmed" value="yes" required> I confirm this draft was not used and is no longer needed.</label><button>Retire draft</button></form></details></section>{% endif %}
+<section class="panel"><h2>Version history</h2>
+{% for v in editions %}{% set newest=v.revision==editions[0].revision %}<article class="{{ 'latest-edition' if newest }}">{% if newest %}<strong>Latest · </strong>{% endif %}<strong>Revision {{ v.revision }} · {{ v.variant }} · {{ v.at|display_time }}</strong>
+{% for fmt in ['pdf','docx','json'] if fmt!='docx' or v.word_digest %}<a class="button {{ 'primary' if newest and fmt=='pdf' }}" href="{{ url }}/edition/{{ v.id }}/{{ fmt }}">{{ 'Review PDF' if newest and fmt=='pdf' else fmt|upper }}</a>{% endfor %}
+<p>PDF SHA-256 <code>{{ v.digest }}</code></p>
+{% if v.revision==editions[0].revision and r.status in ['Finalized','Released'] %}
+{% set values=retry if retry.get('edition')==v.id else {} %}
+<form class="delivery-form" method="post" action="{{ url }}/delivery">{{ tokens() }}
+<input type="hidden" name="edition" value="{{ v.id }}">
+{% if values %}<p class="delivery-error" role="alert" tabindex="-1" autofocus>Delivery was not recorded. {{ delivery_error }}</p>{% endif %}
+<label>Recipient<input name="recipient" required maxlength="500" value="{{ values.get('recipient','') }}"></label>
+<label>Delivery method<input name="method" list="methods-{{ v.id }}" required maxlength="500" placeholder="Select or enter a method" value="{{ values.get('method','') }}"></label>
+<datalist id="methods-{{ v.id }}"><option value="Encrypted USB drive"><option value="Secure file transfer"><option value="In person"></datalist>
+<label>Media reference (optional)<input name="media" maxlength="500" value="{{ values.get('media','') }}"></label>
+<fieldset><legend>Delivery date and time · {{ lab.timezone_label }}</legend>
+<label>Date<input type="date" required name="day" value="{{ values.get('day',delivery_time.strftime('%Y-%m-%d')) }}"></label>
+{% for key,label,count,fmt in [('hour','Hour (24-hour)',24,'%H'),('minute','Minute',60,'%M')] %}
+<label>{{ label }}<select name="{{ key }}" required>{% for i in range(count) %}{% set num='%02d'|format(i) %}<option value="{{ num }}" {{ 'selected' if values.get(key,delivery_time.strftime(fmt))==num }}>{{ num }}</option>{% endfor %}</select></label>
+{% endfor %}
+{% if values and ('occurs twice' in delivery_error or values.get('zone')) %}<label>Repeated hour<select name="zone" required><option value="">Choose</option>{% for z in ['First','Second'] %}<option {{ 'selected' if values.get('zone')==z }}>{{ z }}</option>{% endfor %}</select></label>{% endif %}
+</fieldset>
+<label>Notes (optional)<input name="comments" maxlength="4000" value="{{ values.get('comments','') }}"></label>
+<label><input type="checkbox" name="checked" required {{ 'checked' if values.get('checked') }}> This PDF was delivered</label>
+<button class="primary">Record delivery</button></form>{% endif %}</article>{% endfor %}
+{% if editions and not editing %}<form method="post">{{ tokens() }}<input type="hidden" name="edition" value="{{ editions[0].id }}">
+<input name="comments" placeholder="Comments or reason">{% if r.status in ['Approved','Awaiting QA'] %}<label><input type="checkbox" name="checked"> I reviewed the exact PDFs and verified any sanitized copy.</label>{% endif %}
+{% if r.status=='Awaiting QA' and u.role=='manager' and u.id!=r.author_id %}<button formaction="{{ url }}/approve">Approve</button><button formaction="{{ url }}/correct">Request corrections</button>{% elif u.id==r.author_id and r.status!='Awaiting QA' %}{% if r.status=='Approved' %}<button class="finalize-report" formaction="{{ url }}/finalize">Finalize reviewed versions</button>{% endif %}<button formaction="{{ url }}/reopen">Start revision</button>{% endif %}</form>{% endif %}
+{% for e in events if e.action in ['publication_correct','publication_approve','publication_reopen','publication_delivery','publication_finalize'] %}<p>{{ e.at|display_time }} · {{ e.action.replace('publication_','') }} · {{ e.detail.comments }} {{ e.detail.recipient }} {{ e.detail.method }} {{ e.detail.delivered_at }}</p>{% endfor %}</section>
+{% if fer %}</div>{% endif %}
+{% endblock %}

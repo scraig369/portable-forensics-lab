@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block content %}
+<h1>Examiner profile &amp; CV</h1>
+{% if accounts %}<form><select name="account">{% for x in accounts %}<option value="{{ x.id }}" {{ 'selected' if x.id==author.id }}>{{ x.first_name }} {{ x.last_name }}</option>{% endfor %}</select><button>View profile</button></form>{% endif %}
+<section class="panel"><h2>{{ info.name }} · {{ info.department }}</h2><p>{{ info.email }}</p>
+<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="account" value="{{ author.id }}"><input type="hidden" name="previous" value="{{ info.version or '' }}">
+<p id="cv-error" role="alert" {{ 'hidden' if not error }}>{% if error %}Profile not saved. {{ error }} Your text is still here. Select the CV again to include it.{% endif %}</p>
+<p><label>Badge number <input name="badge" maxlength="40" value="{{ info.badge or '' }}"></label></p>
+{% for k in keys %}<p><label>{{ k.replace('_',' ')|title }} <input maxlength="150" size="60" name="{{ k }}" value="{{ info.get(k,'') }}"></label></p>{% endfor %}
+<label>CV (PDF only, up to 10 MiB) <input type="file" name="cv" accept=".pdf,application/pdf"></label>
+<p>In Word, choose File → Save As → PDF. Leave this field empty to keep your current CV.</p><button class="primary">Save profile version</button></form></section>
+<script defer src="/static/report_profile.js?v=0.8.7"></script>
+<h2>Version history</h2>{% for h in history %}<p>{{ h.at|display_time }} {% if h.digest %}<a href="/report-profile/{{ h.id }}/cv">Download CV</a> · {{ h.digest }}{% endif %}</p>{% endfor %}{% endblock %}

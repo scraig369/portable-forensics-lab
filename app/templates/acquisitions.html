@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% from 'acquisition_index.html' import outcome_text %}
+{% macro movement_fields(values, creating) %}
+{% if movement %}
+<input type="hidden" name="location_sequence" value="{{ movement.state.sequence }}">
+{% if creating %}
+<label>Acquisition workstation<select name="acquisition_lab" required><option value="">Select workstation</option>
+{% for lab in movement.labs %}<option {{ 'selected' if values.get('acquisition_lab')==lab }}>{{ lab }}</option>{% endfor %}
+</select><small>Saving an in-progress acquisition moves the device here and releases its rack slot.</small></label>
+{% endif %}
+{% if movement.active > (0 if creating else 1) %}
+<p>Another acquisition is open. Return the device to storage when the last attempt ends.</p>
+{% else %}
+<div data-return-storage>
+<label>Returned to storage<select name="return_storage"><option value="">Select actual storage location</option>
+{% for n in movement.slots %}<option value="rack:{{ n }}" {{ 'selected' if values.get('return_storage')=='rack:' ~ n }}>Power rack · Slot {{ n }}{{ ' (previous slot)' if n==movement.previous }}</option>{% endfor %}
+{% for name in movement.storage %}<option {{ 'selected' if values.get('return_storage')==name }}>{{ name }}</option>{% endfor %}
+</select></label>
+<label>Bin or location detail<input name="location_detail" maxlength="500" value="{{ values.get('location_detail','') }}"></label>
+</div>
+{% endif %}
+{% endif %}
+{% endmacro %}
+{% macro examiner(values={}) %}
+<label>Actual examiner<select name="examiner_id" required><option value="">Select examiner</option>{% for p in people %}<option value="{{ p.id }}" {{ 'selected' if p.id==values.get('examiner_id',u.id) else '' }}>{{ p.first_name }} {{ p.last_name }}</option>{% endfor %}</select></label>
+{% endmacro %}
+{% macro outcome(values, saved={}) %}
+<label>Outcome<select name="result" required>{% for result in values %}<option {{ 'selected' if result==saved.result else '' }}>{{ result }}</option>{% endfor %}</select></label>
+<label>Completion time ({{ lab.timezone_label }})<input type="datetime-local" name="completed" value="{{ saved.completed or '' }}" {{ 'required' if 'In progress' not in values else '' }}></label>
+{% endmacro %}
+{% macro activity_form(kind, aid='', next_verify=false) %}
+<details>
+  <summary class="button {{ 'primary' if next_verify }}">{{ 'Verify acquisition' if next_verify else 'Record '~(kind if kind.startswith('NAS') else kind|lower) }}</summary>
+  {% set outcomes = activities[kind] %}
+<form class="formgrid compact" method="post" action="/evidence/{{ e.id }}/acquisitions{% if aid %}/{{ aid }}{% endif %}/activities">
+<input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="operation_id" value="{{ operation_id() }}"><input type="hidden" name="kind" value="{{ kind }}">
+{{ examiner() }}<label>Activity time ({{ lab.timezone_label }})<input type="datetime-local" name="at" required></label>
+<label>Outcome<select name="outcome">{% for value in outcomes %}<option>{{ value }}</option>{% endfor %}</select></label>
+{% if kind=='Unlock' %}<label>Actual unlock tool<input name="tool" maxlength="200" required></label>{% endif %}
+{% if kind=='Advanced action' %}<label>Technique<select name="action_id">{% for action in choices['Advanced actions'] %}<option value="{{ action.id }}">{{ action.label }}</option>{% endfor %}</select></label>{% endif %}
+{% if kind.endswith('verification') %}<label>Algorithm<input name="algorithm" maxlength="200"></label><label>Original hash<input name="original_hash" maxlength="200"></label><label>Working copy hash<input name="working_hash" maxlength="200"></label>{% endif %}
+<label>Notes or exception reason<textarea name="notes" maxlength="4000"></textarea></label>
+<div class="actions"><button class="primary">Save activity</button></div>
+</form>
+</details>
+{% endmacro %}
+{% macro activity_log(events) %}
+<ul>{% for event in events %}<li>{{ event.at|display_time }} {{ lab.timezone_label }} · {{ event.kind }} · {{ person(event.examiner_id) }} · {{ outcome_text(event.details.outcome) }}
+{% for key,value in event.details.items() if key!='outcome' and value %}<br>{{ key.replace('_',' ')|capitalize }} · {{ value }}{% endfor %}</li>{% else %}<li>No activities recorded.</li>{% endfor %}</ul>
+{% endmacro %}
+{% block content %}<div class="item-workspace">
+<h1>Acquisitions for item #{{ e.item_number }}</h1>
+<p>{{ c.incident_number }} · {{ e.description }}</p>
+<p><a href="/cases/{{ c.id }}/evidence/{{ e.id }}">Back to evidence</a> · <a href="/evidence/{{ e.id }}/components">Components</a></p>
+{% if movement %}<p>Current device location · <strong>{{ movement.state.location }}{% if movement.state.rack_slot %} · Slot {{ movement.state.rack_slot }}{% endif %} {{ movement.state.location_detail or '' }}</strong></p>{% endif %}
+{% if scope %}{% include "scope_panel.html" %}{% endif %}
+{% if editable %}
+<details class="panel" {{ 'open' if not rows or (validation_error and not finish_id) else '' }}><summary class="button {{ 'primary' if not rows or rows[0][0].result=='Failed' }}">Record acquisition attempt</summary>
+{% set new = attempt_values if not finish_id else {} %}
+{% if validation_error and not finish_id %}<p role="alert" class="error-message">{{ validation_error.detail }}</p>{% endif %}
+<form class="formgrid" method="post" action="/evidence/{{ e.id }}/acquisitions" data-acquisition-outcome>
+<input type="hidden" name="csrf" value="{{ s.csrf }}">
+<input type="hidden" name="operation_id" value="{{ new.operation_id or operation_id() }}">
+{{ examiner(new) }}
+{% if components %}<label>Target<select name="component_id"><option value="">Submitted item</option>{% for item in components %}<option value="{{ item.id }}" {{ 'selected' if item.id==new.component_id else '' }}>{{ item.sub_id }} · {{ item.kind }}</option>{% endfor %}</select></label>{% endif %}
+{% for domain,field in [('Acquisition tools','tool_id'),('Extraction types','type_id')] %}
+<label>{{ domain }}<select name="{{ field }}" required><option value="">Select</option>{% for choice in choices[domain] %}<option value="{{ choice.id }}" {{ 'selected' if choice.id==new.get(field) else '' }}>{{ choice.label }}</option>{% endfor %}</select></label>
+{% endfor %}
+<label>Tool version<input name="tool_version" value="{{ new.tool_version or '' }}" maxlength="100" required></label>
+<label>Started ({{ lab.timezone_label }})<input type="datetime-local" name="started" value="{{ new.started or '' }}" required></label>
+{{ outcome(results, new) }}{{ movement_fields(new,true) }}
+{% for key, title in detail_fields.items() if key not in ("filename","local_path","nas_path") %}<label>{{ title }}<textarea rows="2" name="{{ key }}" maxlength="4000">{{ new.get(key, '') }}</textarea></label>{% endfor %}
+<label><input name="external_assistance" type="checkbox" value="yes" {{ 'checked' if new.external_assistance=='yes' else '' }}> External laboratory assistance</label>
+<div class="actions"><button class="primary">Save acquisition</button></div>
+</form></details>
+{% endif %}
+<section class="panel" id="standalone-activities"><h2>Unlock and advanced actions before acquisition</h2>{% if editable %}
+<div class="acquisition-actions">
+  {{ activity_form('Unlock') }}
+  {{ activity_form('Advanced action') }}
+</div>
+{% endif %}
+{{ activity_log(standalone) }}</section>
+{% for a, history, reports in rows %}
+<section class="panel" id="{{ a.id }}">
+<h2 class="attempt-title">{{ label(a.tool_id) }} · {{ label(a.type_id) }} <span class="attempt-status">{{ outcome_text(a.result) }}</span></h2>
+<p>{% if a.component_id %}Component {{ component(a.component_id) }} · {% endif %}Version {{ a.tool_version }} · Examiner {{ person(a.examiner_id) }} · Recorded by {{ person(a.recorder_id) }}</p>
+<p>Started {{ a.started|display_time }} {{ lab.timezone_label }} · Completion time {{ a.completed|display_time }}</p>
+<dl>{% for key,title in detail_fields.items() if key not in ("filename","local_path","nas_path") %}{% if a.details[key] %}<dt>{{ title }}</dt><dd>{{ a.details[key] }}</dd>{% endif %}{% endfor %}
+<dt>External laboratory assistance</dt><dd>{{ 'Yes' if a.details.external_assistance else 'No' }}</dd></dl>
+{% if a.details.filename or a.details.local_path or a.details.nas_path or a.details.size_bytes is number %}
+<details><summary>Previously recorded extraction details</summary><dl>
+{% for key in ['filename','local_path','nas_path','size_bytes'] if a.details.get(key) not in [none,''] %}<dt>{{ detail_fields.get(key,'Bytes') }}</dt><dd>{{ a.details[key] }}</dd>{% endfor %}
+</dl></details>{% endif %}
+{% if editable and a.result=='In progress' %}
+{% set finish = attempt_values if finish_id==a.id else {} %}
+<h3>Record completion</h3>
+{% if finish_id==a.id %}<p role="alert" class="error-message">{{ validation_error.detail }}</p>{% endif %}
+<form class="formgrid compact" method="post" action="/evidence/{{ e.id }}/acquisitions/{{ a.id }}/finish" data-acquisition-outcome>
+<input type="hidden" name="csrf" value="{{ s.csrf }}">{{ outcome(results[1:], finish) }}{{ movement_fields(finish,false) }}
+{% for key, title in detail_fields.items() if key not in ("filename","local_path","nas_path") %}<label>{{ title }}<textarea rows="2" name="{{ key }}" maxlength="4000">{{ finish.get(key, a.details[key] or '') }}</textarea></label>{% endfor %}
+<label>External laboratory assistance<select name="external_assistance"><option value="no" {{ 'selected' if finish.get('external_assistance', 'yes' if a.details.external_assistance else 'no')=='no' else '' }}>No</option><option value="yes" {{ 'selected' if finish.get('external_assistance', 'yes' if a.details.external_assistance else 'no')=='yes' else '' }}>Yes</option></select></label>
+<div class="actions"><button class="primary">Record outcome</button></div>
+</form>
+{% endif %}
+{% if editable %}
+<div class="acquisition-actions">
+{% if a.result in ('Successful','Partial') %}
+{% set verification=history|selectattr('kind','equalto','Initial verification')|list|last %}
+{% set verified=verification and verification.details.outcome=='Match' %}
+{{ activity_form('Initial verification', a.id, loop.first and not verified) }}
+<a class="button {{ 'primary' if loop.first and verified }}" href="/evidence/{{ e.id }}/examinations?acquisition_id={{ a.id }}">Start examination</a>
+{{ activity_form('Storage transfer', a.id) }}
+{% endif %}
+<details><summary class="button">Attach a report</summary>
+<form class="formgrid compact" method="post" enctype="multipart/form-data" action="/evidence/{{ e.id }}/acquisitions/{{ a.id }}/attachments">
+<input type="hidden" name="csrf" value="{{ s.csrf }}">
+<label>Category<select name="category">{% for category in categories %}<option>{{ category }}</option>{% endfor %}</select></label>
+<label>Report file (up to 16 MiB)<input type="file" name="report" accept=".pdf,.txt,.html,.htm,.jpg,.jpeg,.png,.webp"></label>
+<label>Or paste report text<textarea name="paste" maxlength="16000"></textarea></label>
+<div class="actions"><button class="primary">Save report</button></div>
+</form></details>
+<details>
+  <summary>More actions</summary>
+  {{ activity_form('Unlock', a.id) }}
+  {{ activity_form('Advanced action', a.id) }}
+  {% if a.result not in ('Successful','Partial') %}
+  {{ activity_form('Storage transfer', a.id) }}
+  {{ activity_form('Initial verification', a.id) }}
+  {% endif %}
+  {{ activity_form('Post-examination verification', a.id) }}
+</details>
+</div>
+{% endif %}
+<h3>Activities</h3>
+{{ activity_log(history) }}
+<h3>Reports</h3>
+<ul>{% for r in reports %}<li>{{ r.category }} · <a href="/evidence/{{ e.id }}/acquisitions/{{ a.id }}/attachments/{{ r.id }}">{{ r.filename }}</a><br><small>SHA-256 {{ r.sha256 }}</small></li>{% else %}<li>No reports attached.</li>{% endfor %}</ul>
+</section>
+{% endfor %}
+</div>{% endblock %}

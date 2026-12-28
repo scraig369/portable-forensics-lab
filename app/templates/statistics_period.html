@@ -1,0 +1,16 @@
+<section class="panel print-hide">
+<h2>Reporting period · {{ span.label }}</h2>
+<div class="period-controls">
+<form method="get" class="inline-form">
+<label>Reporting year<input name="year" type="number" min="1" max="9999" required value="{{ span.year if span.year!='all' else (span.start or span.current)[:4] }}"></label>
+<button>View year</button>
+</form>
+<form method="get" class="inline-form">
+<label>Start month<input type="month" name="month" required value="{{ span.start or span.current }}"></label>
+<label>End month (optional)<input type="month" name="end_month" value="{{ span.end if span.end!=span.start else '' }}"></label>
+<button>Apply months</button>
+</form>
+<a href="?year=all">All years</a>
+</div>
+<p class="muted">Leave the end month blank for one month. A range includes both months. Current workload and backlog always show open items across all years.</p>
+</section>

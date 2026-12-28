@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% block content %}
+<link rel="stylesheet" href="/static/lab.css?v=022">
+<div class="register budget">
+<a href="/lab/expenses">Expenditures register</a>
+<h1>Annual expenditures</h1>
+<form class="labnav" method="get" action="/lab-budget">
+<label>Calendar year <input name="year" type="number" min="1000" max="9999" value="{{ year }}" required></label>
+<label>Group by <select name="view"><option value="category" {{ 'selected' if view=='category' }}>Expense category</option>
+<option value="asset" {{ 'selected' if view=='asset' }}>Linked asset</option></select></label>
+<button class="primary">Show totals</button></form>
+<section class="panel"><h2>{{ year }} · USD {{ lines[-1][-1] }} recorded</h2>
+<p>Each expense counts once by transaction date. Both views use the same transactions. Purchase estimates and projected renewal costs are excluded.</p>
+{% if view=='asset' %}<p>Only assets with a recorded cost appear. Costs without an asset link remain in the total.</p>{% endif %}
+<div class="labnav">{% for f in ('xlsx','csv','pdf') %}<a class="button" href="/lab-budget?year={{ year }}&amp;view={{ view }}&amp;download={{ f }}">Download {{ f|upper }}</a>{% endfor %}</div>
+<div class="budget-grid"><table><thead><tr>{% for h in lines[0] %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in lines[1:] %}<tr><th scope="row">{{ row[0] }}</th>{% for value in row[1:] %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div></section></div>{% endblock %}

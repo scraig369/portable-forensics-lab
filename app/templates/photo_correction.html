@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block content %}
+{% set base='/cases/'~c.id~'/submissions/'~sub.id %}
+{% set address=base~'/attachments/'~a.id %}
+{% set replacement=posted.get('superseded_by') if posted else current.get('superseded_by') %}
+<a href="{{ base }}/items/{{ a.item_id }}/photos#photo-{{ a.id }}">Back to photographs</a>
+<h1>Photograph annotation</h1>
+<p>{{ c.incident_number }} · Item #{{ item.item_number }} · {{ a.original_name }}</p>
+{% if error %}<div role="alert" class="warning">{{ error }}
+  {% if stale %}<a href="{{ address }}/correction">Reopen photograph</a>{% endif %}
+</div>{% endif %}
+<section class="panel">
+  <div class="formgrid compact">
+    <div>
+      <a href="{{ address }}" target="_blank" rel="noopener" title="View original photograph">
+        <img class="stored-photo" src="{{ address }}" alt="{{ a.description }}">
+      </a>
+      <p class="audit-value"><strong>Original description</strong> {{ a.description }}</p>
+      <details><summary>Original SHA-256</summary><code>{{ a.sha256 }}</code></details>
+    </div>
+    <form class="span-two" method="post">
+      <input type="hidden" name="csrf" value="{{ s.csrf }}">
+      <input type="hidden" name="event_id" value="{{ current.get('event_id','') }}">
+      <p class="muted">The original file, description and earlier annotations stay on record.</p>
+      <label>Current displayed description
+        <input name="description" required maxlength="200" value="{{ posted.get('description','') if posted else current.get('description',a.description) }}">
+      </label>
+      <label>Supersede with another saved photograph
+        <select name="superseded_by">
+          <option value="">Not superseded</option>
+          {% for x in others %}
+          <option value="{{ x.id }}" {{ 'selected' if replacement==x.id else '' }}>{{ latest.get(x.id,{}).get('description',x.description) }} · {{ x.created|display_time }} · {{ x.id[:8] }}</option>
+          {% endfor %}
+          {% if replacement and replacement not in others|map(attribute='id')|list %}
+          <option value="{{ replacement }}" selected>Unavailable. Choose an active photograph or clear the replacement.</option>
+          {% endif %}
+        </select>
+      </label>
+      <label>Reason for correction *
+        <textarea name="reason" required maxlength="1000" rows="2">{{ posted.get('reason','') if posted else '' }}</textarea>
+      </label>
+      <button class="primary" {{ 'disabled' if stale else '' }}>Save audited annotation</button>
+    </form>
+  </div>
+</section>
+<section class="panel">
+  <div class="section-head"><h2>Annotation history ({{ history|length }})</h2>
+    <small>Newest first · {{ lab.timezone_label }}</small>
+  </div>
+  {% if history %}
+  <div class="scroll"><table>
+    <thead><tr><th>Recorded</th><th>Examiner</th><th>Previous description</th><th>New description</th><th>Replacement</th><th>Reason</th></tr></thead>
+    <tbody>{% for event in history %}
+      <tr>
+        <td>{{ event.at|display_time }}</td><td>{{ event.actor }}</td>
+        <td class="audit-value">{{ event.previous_description }}</td><td class="audit-value">{{ event.description }}</td>
+        <td>{% if event.superseded_by %}
+          <a href="{{ base }}/attachments/{{ event.superseded_by }}" target="_blank" rel="noopener" title="View replacement photograph">{{ event.superseded_by[:8] }}</a>
+        {% elif event.previous_superseded_by %}Cleared{% else %}None{% endif %}</td>
+        <td class="audit-value">{{ event.reason }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>No annotations have been recorded.</p>{% endif %}
+</section>
+{% endblock %}

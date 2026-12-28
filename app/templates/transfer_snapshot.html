@@ -1,0 +1,9 @@
+{% if record.pickup %}<p>Final return to {{ record.pickup.recipient_agency }} · Receipt reference {{ record.pickup.reference }} · Tracking {{ record.pickup.acknowledgment or 'None' }}</p>{% endif %}
+{% if record.intake %}<p>Initial receipt from {{ record.intake.agency }} · Reported receipt {{ record.intake.received }} · Received by {{ record.entries[0].after.holder_agency }}</p>{% endif %}
+<p>Review opened {{ record.reviewed_at }} · {{ 'Releasing examiner and witness' if record.pickup else 'Witness' }} {{ record.witness.name }} · {{ record.witness.agency }}</p>
+<p>Transfer notes · {{ record.notes or 'None' }}</p>
+<ul>{% for entry in record.entries %}
+<li>Item #{{ entry.number }} · {{ entry.description }} · Recorded condition {{ entry.after.condition or 'Unknown' }}
+<br>From {{ record.intake.agency if record.intake else (entry.before.location or 'Unconfirmed') }}{% if entry.before.rack_slot %} · Slot {{ entry.before.rack_slot }}{% endif %} {{ entry.before.location_detail or '' }}
+→ {{ entry.after.location }}{% if entry.after.rack_slot %} · Slot {{ entry.after.rack_slot }}{% endif %} {{ entry.after.location_detail or '' }}</li>
+{% endfor %}</ul>

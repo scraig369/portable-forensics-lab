@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% block content %}
+<link rel="stylesheet" href="/static/pickup.css?v=090">
+<div class="actions print-hide"><a href="/cases/{{ event.object_id }}/pickup">Back to case returns</a><button class="primary" id="print-custody">Print / Save as PDF</button></div>
+<section class="receipt"><strong>{{ lab.name }}</strong><h1>Physical evidence return receipt</h1>
+<p>{{ d.requesting }} · {{ d.incident }} · {{ d.case_name }}</p>
+<p>Returned {{ d.actual|pickup_time }} by {{ d.actor }}</p>
+<p>Received by {{ d.recipient }} · {{ d.agency }} · {{ d.reference }}</p>
+{% if d.acknowledgment %}<p>Acknowledgment or tracking reference · {{ d.acknowledgment }}</p>{% endif %}
+<table><thead><tr><th>Item</th><th>Description at return</th></tr></thead><tbody>{% for x in d['items'] %}<tr><td>#{{ x.number }}</td><td>{{ x.description }}</td></tr>{% endfor %}</tbody></table>
+{% if d.notes %}<p>{{ d.notes }}</p>{% endif %}
+<p>Receipt {{ event.id }}</p><p>Custody transaction(s) · {{ d.transactions|join(', ') }}</p>
+{% if signed %}
+<h2>Witnessed external return</h2>
+{% with record=signed.record %}{% include 'transfer_snapshot.html' %}{% endwith %}
+<p>{{ signed.record.statement }}</p><p>Released by {{ signed.signatures.releasing }} · Received by {{ signed.signatures.receiving }}</p>
+<p>{{ signed.method }} · SHA-256 <span class="custody-digest">{{ d.attestation_digest }}</span></p>
+{% else %}<p>Internal record without external signatures. Report delivery is recorded separately.</p>
+<div class="signatures"><p>Released by / date</p><p>Received by / date</p></div>{% endif %}</section>
+{% endblock %}

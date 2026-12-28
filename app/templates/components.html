@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Components for item #{{ e.item_number }}</h1>
+<p>{{ c.incident_number }} · {{ e.description }}</p>
+<div class="actions">
+  <a class="button" href="/cases/{{ c.id }}/evidence/{{ e.id }}">Evidence record</a>
+  <a class="button" href="/evidence/{{ e.id }}/acquisitions">Acquisitions</a>
+  <a class="button" href="/evidence/{{ e.id }}/examinations">Examinations</a>
+</div>
+<section class="panel">
+  <h2>Registered components ({{ rows|length }})</h2>
+  {% if rows %}
+  <div class="scroll">
+    <table aria-label="Registered components">
+      <thead><tr><th>Sub-ID</th><th>Type</th><th>Designation</th><th>Interface</th><th>Capacity</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr id="{{ row.id }}">
+          <th scope="row">{{ row.sub_id }}</th><td>{{ row.kind }}</td>
+          <td>{{ row.designation or '—' }}</td><td>{{ interfaces.get(row.id, '—') }}</td>
+          <td>{% if row.capacity is not none %}{{ row.capacity }} {{ row.unit or '' }}{% elif row.kind == 'Physical SIM' %}—{% else %}Unknown{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p>No components registered on this item.</p>{% endif %}
+  <p>Record acquisitions and examinations separately. Registering a component leaves custody and workflow status unchanged.</p>
+</section>
+{% if reason %}<p role="status">{{ reason }}</p>{% else %}
+<section class="panel">
+  <h2>Register a component</h2>
+  <p>Enter each physical drive, SIM or memory card once. Exclude partitions, eSIMs and separately submitted items. Check the details before saving. Registration is permanent.</p>
+  {% if message %}<p role="alert" class="error-message">{{ message }}</p>{% endif %}
+  <form class="formgrid" method="post" action="/evidence/{{ e.id }}/components">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <input type="hidden" name="operation_id" value="{{ operation_id }}">
+    <label>Component sub-ID<input required name="sub_id" maxlength="100" value="{{ values.sub_id or '' }}" placeholder="Example 001-DRV1"></label>
+    <label>Component type<select required name="kind"><option value="">Choose type</option>
+      {% for label in kinds %}<option {{ 'selected' if label == values.kind }}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <label>Designation (drives only)<select name="designation"><option value="">Unspecified</option>
+      {% for label in designations %}<option {{ 'selected' if label == values.designation }}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <label>Interface (drives only)<select name="interface"><option value="">Unspecified</option>
+      {% for label in interface_choices %}<option {{ 'selected' if label == values.interface }}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <label>Capacity (drives and memory cards)<input name="capacity" inputmode="decimal" maxlength="19" value="{{ values.capacity or '' }}" placeholder="Leave blank if unknown"></label>
+    <label>Unit<select name="unit"><option value="">Unspecified</option>
+      {% for label in ('GB','TB') %}<option {{ 'selected' if label == values.unit }}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <div class="wide"><button class="primary" type="submit">Register component</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}
