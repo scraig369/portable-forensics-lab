@@ -31,4 +31,15 @@ These tests do not demonstrate compatibility with any particular NAS, real LAN t
 
 ### Bundled resources
 
-The four unmodified Liberation Sans font files and their copyright and license notice live under `app/report_templates/fallback`. The PDF renderer checks their hashes. Word output requests Arial. No Arial binaries are supplied. External Python packages and the container base are installed separately and retain their respective licenses. Product names in tool selections identify interoperability examples.
+The four unmodified Liberation Sans font files and their copyright and license notice live under `app/report_templates/fallback`. The PDF renderer checks their hashes. Word output requests Arial. No Arial binaries are supplied. The bundled kit includes unmodified Python wheels with their original metadata and license notices. The container base is obtained separately. Product names in tool selections identify interoperability examples.
+
+### Rebuilding the bundled kit
+
+From the repository on x86-64 Linux with CPython 3.13, download the locked packages into a clean directory outside the repository. The packager checks every wheel against the committed hashes and includes the wheels in the ZIP manifest.
+
+```sh
+python -m pip download --only-binary=:all: --require-hashes -r runtime.lock -d ../wheels
+python tools/package.py --wheels ../wheels
+```
+
+The resulting **-bundled.zip** and matching checksum are release assets. Use a fresh output directory when verifying an earlier build.

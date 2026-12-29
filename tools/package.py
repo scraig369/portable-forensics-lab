@@ -1,11 +1,11 @@
 """Build a clean, repeatable source ZIP from a reviewed, committed Git tree."""
+from argparse import ArgumentParser
 from datetime import datetime, timezone
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 import re
 import subprocess
-import sys
 from tarfile import open as tar_open
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
@@ -16,7 +16,7 @@ ROOT_FILES = {
     ".dockerignore", ".gitignore", ".gitattributes", "Dockerfile", "Start-Lab.cmd",
     "compose.yaml", "example.env", "labhost.py", "requirements.txt", "runtime.lock",
     "run-linux.sh", "README.md", "BETA.md", "DISTRIBUTION.md", "INSTALL.md",
-    "private/README.txt", "tools/package.py", "tests/host.py", "tests/smoke.py"
+    "private/README.txt", "tools/package.py", "tests/host.py", "tests/smoke.py", "MANUAL.md"
 }
 FONTS = {"app/report_templates/fallback/LiberationSans-" + face + ".ttf"
          for face in ("Regular", "Bold", "Italic", "BoldItalic")}
@@ -44,10 +44,30 @@ def check(path, data):
         compile(text, path, "exec")
 
 
+def add_wheels(files, directory):
+    pins = {}
+    for line in files["runtime.lock"].decode().splitlines():
+        package, digest = line.split(" --hash=sha256:")
+        name, version = package.split("==")
+        pins[digest] = name.replace("-", "_") + "-" + version + "-"
+    for wheel in sorted(directory.glob("*.whl")):
+        data = wheel.read_bytes()
+        prefix = pins.pop(sha256(data).hexdigest(), None)
+        if not prefix or not wheel.name.startswith(prefix) or not re.fullmatch(r"[a-zA-Z0-9_.-]+", wheel.name):
+            raise SystemExit("Unexpected or duplicate wheel " + wheel.name)
+        files["wheels/" + wheel.name] = data
+    if pins:
+        raise SystemExit("Missing locked wheels for " + ", ".join(pins.values()))
+
+
 def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("output", nargs="?", type=Path, default=ROOT.parent / "outputs")
+    parser.add_argument("--wheels", type=Path, help="Include a complete set of wheels matching runtime.lock")
+    args = parser.parse_args()
     if git("status", "--porcelain", "--untracked-files=normal").strip():
         raise SystemExit("Review and commit all changes before packaging.")
-    out = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT.parent / "outputs"
+    out = args.output.resolve()
     if out.resolve().is_relative_to(ROOT):
         raise SystemExit("Choose a directory outside the source tree.")
     out.mkdir(exist_ok=True, parents=True)
@@ -67,6 +87,8 @@ def main():
     required = ROOT_FILES | FONTS | {NOTICE, "app/main.py", "app/site_config.py", "app/templates/base.html"}
     if required - files.keys():
         raise SystemExit("Missing file(s) " + repr(sorted(required - files.keys())))
+    if args.wheels:
+        add_wheels(files, args.wheels)
     manifest = "".join(sha256(data).hexdigest()+"  "+name+"\n" for name,data in sorted(files.items()))
     files["SHA256SUMS.txt"] = manifest.encode()
     stream = BytesIO()
@@ -80,7 +102,7 @@ def main():
     with ZipFile(BytesIO(payload)) as verify:
         if verify.testzip() or any(verify.read(TITLE+"/"+n)!=d for n,d in files.items()):
             raise SystemExit("Release did not verify.")
-    target = out/(TITLE+".zip")
+    target = out / (TITLE + ("-bundled.zip" if args.wheels else ".zip"))
     digest = sha256(payload).hexdigest()
     for path,data in [(target,payload),(target.with_suffix(".zip.sha256"),(digest+"  "+target.name+"\n").encode())]:
         if path.exists():

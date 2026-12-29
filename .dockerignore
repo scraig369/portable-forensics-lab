@@ -13,4 +13,6 @@
 !app/report_templates/fallback/LICENSE.txt
 !labhost.py
 !runtime.lock
+!wheels/
+!wheels/*.whl
 !Dockerfile

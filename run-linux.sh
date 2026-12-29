@@ -30,7 +30,14 @@ try:
 except metadata.PackageNotFoundError:
     raise SystemExit(1)
 '; then
-        "$home/env/bin/python" -m pip install --only-binary=:all: -r requirements.txt
+        if [ -d wheels ] && "$home/env/bin/python" -I -c '
+import platform, sys
+sys.exit(0 if sys.version_info[:2] == (3, 13) and platform.machine() == "x86_64" else 1)
+'; then
+            "$home/env/bin/python" -m pip install --no-index --find-links=wheels --only-binary=:all: --require-hashes -r runtime.lock
+        else
+            "$home/env/bin/python" -m pip install --only-binary=:all: -r requirements.txt
+        fi
         "$home/env/bin/python" -m pip check
     fi
 fi

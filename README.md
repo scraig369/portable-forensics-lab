@@ -2,6 +2,8 @@
 
 **Beta 1 · Fictional training records only**
 
+Start with the [instruction manual](MANUAL.md). In **Releases → v0.1.0-beta.1**, choose the **-bundled.zip** file, its checksum and the printable manual. The release kit includes all 31 Python packages for Linux x86-64 with CPython 3.13. GitHub's automatic source archives require a package download.
+
 A browser-based lab workspace for following a practice case from intake through custody, acquisition, examination, bench notes, reporting and release. The host runs the application and owns the database. Workstations use their browsers.
 
 ## Choose your setup
@@ -17,7 +19,7 @@ Install **one host** per lab. Use a new installation with empty storage. Keep th
 ## Quick start on a Windows PC
 
 1. Extract the ZIP to a new local folder. Open the extracted folder. Keep the files together.
-2. For the Windows launcher, start Docker Desktop with Linux containers and Docker Compose v2. This path targets x86-64. The first build needs Internet access to the Python image and pinned Python packages. Linux and WSL users can also use the [native setup](INSTALL.md#native-linux-or-wsl).
+2. For the Windows launcher, start Docker Desktop with Linux containers, BuildKit and Docker Compose v2. This path targets x86-64. Docker needs access to the python:3.13-slim image on first build. The bundled ZIP supplies the Python packages locally. Linux and WSL users can also use the [native setup](INSTALL.md#native-linux-or-wsl).
 3. Optional branding goes in `private/logo.png` before setup. Supply a still PNG under 4 MB. Without one, the app builds a badge from the first four characters of your short code.
 4. For either NAS choice, complete [the storage steps](INSTALL.md#mounted-storage) first. For multiple workstations also complete [the shared HTTPS steps](INSTALL.md#shared-https).
 5. Double-click **Start-Lab.cmd**. Choose the installation mode, then **1 · Install or start**. Keep this window open during the first build.

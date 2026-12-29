@@ -54,7 +54,7 @@ For a stopped host, `docker compose run --rm --no-deps solo check` verifies the 
 
 ## Native Linux or WSL
 
-Use a local Linux filesystem, Python 3.12 or 3.13, the matching venv and pip packages, and an installed IANA time-zone database. Open a terminal in the extracted folder. Run as a regular user. The first setup installs the pinned dependencies into a private virtual environment. It requires package access unless an environment with the matching dependencies is already available.
+Use a local Linux filesystem, Python 3.12 or 3.13, the matching venv and pip packages, and an installed IANA time-zone database. Open a terminal in the extracted folder. Run as a regular user. The first setup installs pinned dependencies into a private virtual environment. The bundled ZIP supplies them locally for CPython 3.13 on x86-64 Linux with glibc 2.28 or later. Other platforms and source-only installs need package access unless the exact packages are already present.
 
 ```sh
 sh run-linux.sh solo setup

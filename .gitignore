@@ -3,6 +3,7 @@
 private/*
 !private/README.txt
 .venv/
+wheels/
 __pycache__/
 *.py[cod]
 *.pem
