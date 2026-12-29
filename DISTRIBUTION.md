@@ -1,6 +1,6 @@
 # Distribution notes
 
-## Beta 1
+## Beta 2
 
 This is a separate, fresh-install training edition. The application includes manual intake, evidence registration, custody, scope templates, acquisition and examination logs, bench notes, reporting, account administration and optional modules. It uses one local database and supports local or dedicated mounted file storage.
 
@@ -23,10 +23,10 @@ These tests do not demonstrate compatibility with any particular NAS, real LAN t
 
 ### Publication review
 
-1. Review ownership and redistribution rights for application code, names, templates and dependencies. No public software license is selected in this package. Agree on evaluation terms with the receiving lab before sharing.
+1. Review changes to the [MIT license](LICENSE), [third-party notices](THIRD_PARTY_NOTICES.md) and bundled package versions. Check new contributions, images and templates for permission to redistribute.
 2. Start with the clean repository. Never commit a deployed directory, private logo, server credentials, settings or case files. Inspect staged paths and the final ZIP before release. The private folder should contain only its README.
 3. Tag a reviewed commit and run `python tools/package.py` from the repository. The packager reads committed files from Git and refuses unrecognized paths. It writes the ZIP and checksum outside the repository, in a sibling outputs folder by default. A clean extracted ZIP can run the application without Git.
-4. Test the extracted ZIP and send only the reviewed, clean ZIP and checksum through an approved channel. Provide the intended version, training-only restriction and feedback route.
+4. Test the extracted bundle. Publish the reviewed ZIP, matching checksum and printable manual together. Identify the version, training scope, hardware checks still needed and feedback route.
 5. Before any operational use, conduct a separate review of local access, transport, backups and restore, retention, workflow, storage behavior, dependency maintenance and reporting. The beta carries no production approval.
 
 ### Bundled resources

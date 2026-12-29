@@ -25,6 +25,8 @@ __pycache__/
 *.zip
 *.tar*
 *.png
+!docs/cases.png
+!docs/dashboard.png
 *.jpg
 *.jpeg
 *.webp

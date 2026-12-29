@@ -1,10 +1,21 @@
 # Portable Forensics Lab
 
-**Beta 1 · Fictional training records only**
+Track a practice case from intake through chain of custody, acquisition, examination, bench notes, reporting and release. Customize the lab name, logo, acquisition stations and optional modules. One host runs the app and stores the database. Workstations use a browser.
 
-Start with the [instruction manual](MANUAL.md). In **Releases → v0.1.0-beta.1**, choose the **-bundled.zip** file, its checksum and the printable manual. The release kit includes all 31 Python packages for Linux x86-64 with CPython 3.13. GitHub's automatic source archives require a package download.
+## [Download Beta 2 with dependencies](https://github.com/scraig369/portable-forensics-lab/releases/download/v0.1.0-beta.2/Portable-Forensics-Lab-0.1.0-beta.2-bundled.zip)
 
-A browser-based lab workspace for following a practice case from intake through custody, acquisition, examination, bench notes, reporting and release. The host runs the application and owns the database. Workstations use their browsers.
+[PDF manual](https://github.com/scraig369/portable-forensics-lab/releases/download/v0.1.0-beta.2/Portable-Forensics-Lab-Manual-Beta-2.pdf) · [SHA-256 checksum](https://github.com/scraig369/portable-forensics-lab/releases/download/v0.1.0-beta.2/Portable-Forensics-Lab-0.1.0-beta.2-bundled.zip.sha256) · [Read online](MANUAL.md) · [Release notes](https://github.com/scraig369/portable-forensics-lab/releases/tag/v0.1.0-beta.2)
+
+**Training beta.** Use fictional records and a fresh installation. The kit contains all 29 Python packages for CPython 3.13 on x86-64 Linux. Windows hosts need Docker Desktop and access to the base image. GitHub's automatic source downloads omit the bundled packages.
+
+![The case register showing six fictional training cases, their examiners and statuses](docs/cases.png)
+
+<details>
+<summary>View the manager dashboard</summary>
+
+![Manager dashboard with pending submissions, practice case counts and power rack occupancy](docs/dashboard.png)
+
+</details>
 
 ## Choose your setup
 
@@ -45,3 +56,13 @@ See [manual intake from Microsoft Forms](MANUAL.md#7-use-a-microsoft-forms-respo
 One worker serializes application requests. Test with a small group on an isolated lab network. A slow upload may delay other requests. Back up your site data as described in [Installation and recovery](INSTALL.md). The app does not provision a certificate authority, firewall rules or NAS permissions.
 
 For test coverage, limitations and release review, see [Beta walkthrough](BETA.md) and [Distribution notes](DISTRIBUTION.md).
+
+## Feedback and contributions
+
+[Report a bug](https://github.com/scraig369/portable-forensics-lab/issues/new?template=bug.md) · [Suggest a feature](https://github.com/scraig369/portable-forensics-lab/issues/new?template=feature.md) · [Contribute a change](CONTRIBUTING.md)
+
+Issues and pull requests are public. Use fictional examples and omit identifying details, credentials, real case data and private files.
+
+## License
+
+Portable Forensics Lab is available under the [MIT license](LICENSE). Fonts and bundled packages retain their [third-party terms](THIRD_PARTY_NOTICES.md).

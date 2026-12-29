@@ -1,6 +1,6 @@
 name: portable-forensics-beta
 x-host: &host
-  image: portable-forensics-lab:beta1
+  image: portable-forensics-lab:beta2
   pull_policy: never
   platform: linux/amd64
   build: .

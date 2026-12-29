@@ -1,6 +1,6 @@
 # Receiving lab walkthrough
 
-**Portable Forensics Lab · 0.1.0-beta.1**
+**Portable Forensics Lab · 0.1.0-beta.2**
 
 Use a clean host, fictional people, harmless test images and two practice PDFs. Do not connect this pilot to existing evidence, mail, online forms or production credentials. Choose one installation profile and record the operating system and mount type.
 

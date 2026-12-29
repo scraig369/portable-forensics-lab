@@ -22,7 +22,7 @@
 {% if lab.resources %}{{ destination('/lab/training','Lab Resources',active in lab_pages) }}{% endif %}
 {% if u.role=='manager' %}{{ destination('/admin','Administration',active=='Administration') }}{% endif %}
 </nav>
-<div class="foot">{{ lab.code }} · v0.1.0-beta.1</div></aside><div class="workspace"><header><button id="collapse" type="button" aria-label="Toggle sidebar">☰</button><span class="env">{{ lab.code }} · BETA · Fictional records only</span>{% if unread is defined %}<a class="button {{ 'primary' if unread }}" href="/inbox">Inbox ({{ unread }})</a>{% endif %}<a href="/profile">{{ u.first_name }} {{ u.last_name }}</a><form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button>Sign out</button></form></header><main>{% set links=[] %}
+<div class="foot">{{ lab.code }} · v0.1.0-beta.2</div></aside><div class="workspace"><header><button id="collapse" type="button" aria-label="Toggle sidebar">☰</button><span class="env">{{ lab.code }} · BETA · Fictional records only</span>{% if unread is defined %}<a class="button {{ 'primary' if unread }}" href="/inbox">Inbox ({{ unread }})</a>{% endif %}<a href="/profile">{{ u.first_name }} {{ u.last_name }}</a><form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button>Sign out</button></form></header><main>{% set links=[] %}
 {% if page_name in ['cases.html','submission_queue.html','custody_inventory.html'] %}
 {% set links=[('/cases','Cases','Cases'),('/evidence-submissions','Evidence Submissions (' ~ pending_count ~ ')','Submissions'),('/custody','Chain of Custody','Custody')] %}
 {% elif page_name in ['examination_log.html','acquisition_index.html'] or (page_name=='bench_notes.html' and not c) %}

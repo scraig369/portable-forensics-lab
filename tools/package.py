@@ -10,9 +10,11 @@ from tarfile import open as tar_open
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.0-beta.1"
+VERSION = "0.1.0-beta.2"
 TITLE = "Portable-Forensics-Lab-" + VERSION
 ROOT_FILES = {
+    "LICENSE", "THIRD_PARTY_NOTICES.md", "CONTRIBUTING.md",
+    ".github/ISSUE_TEMPLATE/bug.md", ".github/ISSUE_TEMPLATE/feature.md",
     ".dockerignore", ".gitignore", ".gitattributes", "Dockerfile", "Start-Lab.cmd",
     "compose.yaml", "example.env", "labhost.py", "requirements.txt", "runtime.lock",
     "run-linux.sh", "README.md", "BETA.md", "DISTRIBUTION.md", "INSTALL.md",
@@ -21,6 +23,7 @@ ROOT_FILES = {
 FONTS = {"app/report_templates/fallback/LiberationSans-" + face + ".ttf"
          for face in ("Regular", "Bold", "Italic", "BoldItalic")}
 NOTICE = "app/report_templates/fallback/LICENSE.txt"
+SCREENSHOTS = {"docs/cases.png", "docs/dashboard.png"}
 APP = re.compile(r"app/(?:[a-z_0-9]+\.py|templates/[a-z_0-9-]+\.html|static/[a-z_0-9-]+\.(?:css|js))")
 PRIVATE = re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----|"
                      rb"(?i:\b(?:password|client_secret|access_token)\s*=\s*['" + b'"' + rb"][A-Za-z0-9+/=-]{10,})")
@@ -31,6 +34,10 @@ def git(*args):
 
 
 def check(path, data):
+    if path in SCREENSHOTS:
+        if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise SystemExit("Unexpected screenshot format")
+        return
     if path in FONTS:
         if not data.startswith(b"\x00\x01\x00\x00"):
             raise SystemExit("Unexpected font format")
@@ -84,7 +91,7 @@ def main():
                 data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
             check(member.name, data)
             files[member.name] = data
-    required = ROOT_FILES | FONTS | {NOTICE, "app/main.py", "app/site_config.py", "app/templates/base.html"}
+    required = ROOT_FILES | FONTS | SCREENSHOTS | {NOTICE, "app/main.py", "app/site_config.py", "app/templates/base.html"}
     if required - files.keys():
         raise SystemExit("Missing file(s) " + repr(sorted(required - files.keys())))
     if args.wheels:

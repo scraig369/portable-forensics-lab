@@ -1,4 +1,4 @@
-# Portable Forensics Lab | Beta 1 instruction manual
+# Portable Forensics Lab | Beta 2 instruction manual
 
 ## 1. Choose a host and download the kit
 
@@ -16,16 +16,16 @@ Keep the chosen mode and launcher for the life of the test. Docker modes share a
 
 ### Get the release
 
-1. Open the private repository and select **Releases**, then **v0.1.0-beta.1**. Download the file ending in **-bundled.zip** and its matching **.sha256** file. GitHub's automatic source archives omit the package files.
+1. Open the public repository and select **Releases**, then **v0.1.0-beta.2**. Download the file ending in **-bundled.zip** and its matching **.sha256** file. GitHub's automatic source archives omit the package files.
 2. In PowerShell, open the download folder and run the command below. Compare all 64 characters of the hash with the first value in the checksum file. If they differ, download a fresh copy and check again.
 
-    Get-FileHash .\Portable-Forensics-Lab-0.1.0-beta.1-bundled.zip -Algorithm SHA256
+    Get-FileHash .\Portable-Forensics-Lab-0.1.0-beta.2-bundled.zip -Algorithm SHA256
 
 3. Use **Extract All** into a new local directory. Open the folder containing **Start-Lab.cmd**. Keep the **wheels**, **app** and **private** folders in place. On Linux, use sha256sum -c with the checksum filename before extracting.
 
 ### Host requirements
 
-Windows needs Docker Desktop running Linux containers with BuildKit and Compose v2 on x86-64. The bundle supplies 31 Python packages. Docker retrieves python:3.13-slim on the first build unless already available. Allow access to the image registry. Client PCs need only a browser. Native Linux and WSL instructions are on page 3.
+Windows needs Docker Desktop running Linux containers with BuildKit and Compose v2 on x86-64. The bundle supplies 29 Python packages. Docker retrieves python:3.13-slim on the first build unless already available. Allow access to the image registry. Client PCs need only a browser. Native Linux and WSL instructions are on page 3.
 
 ## 2. Prepare storage and shared access
 
@@ -144,7 +144,7 @@ Keep a matched backup of local state and case files before testing recovery. The
 
 ### When a check fails
 
-**Build stops** — Confirm Linux containers, Compose v2, image access and all 31 wheels. Re-extract a verified package if a hash fails.
+**Build stops** — Confirm Linux containers, Compose v2, image access and all 29 wheels. Re-extract a verified package if a hash fails.
 
 **Storage mismatch** — Stop and reconnect the correct mount. Preserve the identity marker. Avoid initializing a replacement directory over existing files.
 
@@ -154,7 +154,7 @@ Keep a matched backup of local state and case files before testing recovery. The
 
 ## 7. Use a Microsoft Forms response
 
-Beta 1 uses manual intake. A staff member reviews each response and enters the accepted information. Submitting a form does not create a case or record custody. There is no Forms connection setting, automatic import or synchronization in this version.
+Beta 2 uses manual intake. A staff member reviews each response and enters the accepted information. Submitting a form does not create a case or record custody. There is no Forms connection setting, automatic import or synchronization in this version.
 
 ### Prepare one fictional request
 

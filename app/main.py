@@ -104,7 +104,7 @@ def health():
         from app.models import Publication, Edition, ProfileRevision, Illustration
         for model in (Publication, Edition, ProfileRevision, Illustration): db.execute(select(model).limit(0)).all()
         if db.scalar(select(SchemaVersion.version))!=17: raise HTTPException(503,'Database schema not ready')
-    return {'status':'ok','phase':'3','version':'0.1.0-beta.1','schema':17}
+    return {'status':'ok','phase':'3','version':'0.1.0-beta.2','schema':17}
 @app.get('/login')
 def login_page():
     token=secrets.token_urlsafe(32);r=render('login.html',csrf=token);cookie(r,PRE,token,600);return r
