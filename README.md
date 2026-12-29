@@ -40,7 +40,7 @@ Use the same launcher and mode for future starts. Action 2 stops that host, lets
 
 ## Beta boundaries
 
-Manual intake is included. Cloud Forms intake, live mail, identity-provider integration, automatic backups and automatic retention are outside this release. No existing lab accounts, records, report master, credentials or deployment configuration are required. Use separate fictional copies of any materials you test.
+See [manual intake from Microsoft Forms](MANUAL.md#7-use-a-microsoft-forms-response) for practice responses. Automated Forms intake, live mail, identity-provider integration, automatic backups and automatic retention are outside this release. No existing lab accounts, records, report master, credentials or deployment configuration are required. Use separate fictional copies of any materials you test.
 
 One worker serializes application requests. Test with a small group on an isolated lab network. A slow upload may delay other requests. Back up your site data as described in [Installation and recovery](INSTALL.md). The app does not provision a certificate authority, firewall rules or NAS permissions.
 

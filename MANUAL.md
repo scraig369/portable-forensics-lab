@@ -151,3 +151,24 @@ Keep a matched backup of local state and case files before testing recovery. The
 **Cannot sign in** — Check host status, exact URL, client trust and port 8843. Check that another host is not already using the site.
 
 **Report a problem** — Stop if records disappear, access is wrong or files land in the wrong directory. Give the coordinator the version, mode, OS, browser, step and expected and observed results. Omit private data and credentials.
+
+## 7. Use a Microsoft Forms response
+
+Beta 1 uses manual intake. A staff member reviews each response and enters the accepted information. Submitting a form does not create a case or record custody. There is no Forms connection setting, automatic import or synchronization in this version.
+
+### Prepare one fictional request
+
+Use a mock response for training. If you have a separate test form, open it in Microsoft Forms, select **View responses**, then **Check individual results**. Choose a single fictional response. Keep live forms and real submissions outside this exercise.
+
+### Transfer the fields
+
+1. In **Cases & Evidence**, search for the agency case number, such as FORMS-001. Review matching cases and the requesting agency before creating another case. Multiple cases can share an FPR.
+2. Choose **Create case** for a new request. Copy the request title into **Case name** and the incident identifier into **Agency case number**. Select the corresponding **Requesting agency** and **Case type** from the configured lists.
+3. Enter the optional agency reference and FPR only when supplied. Have the lab select the **Primary examiner**. Use the practice receipt time in the configured lab time zone. The form submission time describes a separate event.
+4. Save and reopen the case. Compare its title, agency and identifier with the response. Start a submission for the item description and requested work. Review each supporting document separately. Complete scope and custody checks on page 5.
+
+### Check for duplicates
+
+Revisit the same response and repeat the search. Verify that the saved case can be located and that you created only one record. If the form changes, review the correction manually against the existing record.
+
+For response navigation, see Microsoft Support's [Check and share your form results](https://support.microsoft.com/en-us/forms/check-and-share-your-form-results).
