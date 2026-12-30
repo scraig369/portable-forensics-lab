@@ -10,7 +10,7 @@ from tarfile import open as tar_open
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.0-beta.2"
+VERSION = "0.1.0-beta.3"
 TITLE = "Portable-Forensics-Lab-" + VERSION
 ROOT_FILES = {
     "LICENSE", "THIRD_PARTY_NOTICES.md", "CONTRIBUTING.md",
@@ -18,7 +18,8 @@ ROOT_FILES = {
     ".dockerignore", ".gitignore", ".gitattributes", "Dockerfile", "Start-Lab.cmd",
     "compose.yaml", "example.env", "labhost.py", "requirements.txt", "runtime.lock",
     "run-linux.sh", "README.md", "BETA.md", "DISTRIBUTION.md", "INSTALL.md",
-    "private/README.txt", "tools/package.py", "tests/host.py", "tests/smoke.py", "MANUAL.md"
+    "private/README.txt", "tools/package.py", "tests/host.py", "tests/smoke.py",
+    "tests/photo_retry.cjs", "MANUAL.md"
 }
 FONTS = {"app/report_templates/fallback/LiberationSans-" + face + ".ttf"
          for face in ("Regular", "Bold", "Italic", "BoldItalic")}

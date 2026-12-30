@@ -2,9 +2,11 @@
 
 Track a practice case from intake through chain of custody, acquisition, examination, bench notes, reporting and release. Customize the lab name, logo, acquisition stations and optional modules. One host runs the app and stores the database. Workstations use a browser.
 
-## [Download Beta 2 with dependencies](https://github.com/scraig369/portable-forensics-lab/releases/download/v0.1.0-beta.2/Portable-Forensics-Lab-0.1.0-beta.2-bundled.zip)
+## Beta 3 training kit
 
-[PDF manual](https://github.com/scraig369/portable-forensics-lab/releases/download/v0.1.0-beta.2/Portable-Forensics-Lab-Manual-Beta-2.pdf) · [SHA-256 checksum](https://github.com/scraig369/portable-forensics-lab/releases/download/v0.1.0-beta.2/Portable-Forensics-Lab-0.1.0-beta.2-bundled.zip.sha256) · [Read online](MANUAL.md) · [Release notes](https://github.com/scraig369/portable-forensics-lab/releases/tag/v0.1.0-beta.2)
+**[Download the Beta 3 kit](https://github.com/scraig369/portable-forensics-lab/releases/download/v0.1.0-beta.3/Portable-Forensics-Lab-0.1.0-beta.3-bundled.zip)** | [SHA-256 checksum](https://github.com/scraig369/portable-forensics-lab/releases/download/v0.1.0-beta.3/Portable-Forensics-Lab-0.1.0-beta.3-bundled.zip.sha256) | [PDF manual](https://github.com/scraig369/portable-forensics-lab/releases/download/v0.1.0-beta.3/Portable-Forensics-Lab-Manual-Beta-3.pdf) | [Read online](MANUAL.md)
+
+Saving a case now prepares its A1 folder immediately. Managers can add evidence years and check that photos and documents can be saved. An interrupted upload keeps the selection open for a gallery check and a controlled retry.
 
 **Training beta.** Use fictional records and a fresh installation. The kit contains all 29 Python packages for CPython 3.13 on x86-64 Linux. Windows hosts need Docker Desktop and access to the base image. GitHub's automatic source downloads omit the bundled packages.
 
@@ -37,7 +39,7 @@ Install **one host** per lab. Use a new installation with empty storage. Keep th
 6. Enter the lab name, organization and short code. Choose a time zone such as `America/Chicago`, `Europe/London` or `UTC`. Enter the workstation labels separated by commas. Use 1–20 unique names of 10 characters or fewer each, such as `Bench A,Bench B`.
 7. Choose whether to enable Statistics, Lab Resources and witnessed typed signatures. Use fictional identities in the beta. Set the manager username and a unique password of 14–128 characters. Password entry is hidden. Keep it private. There is no default password.
 8. Once the host prints its address, open that exact address in a browser and sign in. Go to **Administration → Installation details** and check the name, time zone, workstations, storage mode and enabled features.
-9. Follow the [beta walkthrough](BETA.md). Use a practice PDF and invented names for every step.
+9. Under **Evidence folders**, enter the receipt year and select **Prepare and check year**. Confirm the check succeeds before starting the [beta walkthrough](BETA.md). Use practice files and invented names.
 
 Use the same launcher and mode for future starts. Action 2 stops that host, lets you change the display name, logo or feature switches, and starts it again. Keep your custom PNG in the private folder when changing settings. Action 3 stops the beta while preserving its data. Action 4 shows host status. Start the beta again after a reboot.
 
@@ -46,7 +48,7 @@ Use the same launcher and mode for future starts. Action 2 stops that host, lets
 - **Lab identity** appears on sign-in, navigation and report outputs. You choose the organization, code, time zone and acquisition stations at setup. These stay fixed for the installation to preserve existing records and paths.
 - **Administration** manages users, agencies, selection lists, grant categories and legal scope templates. Start from Mobile device, Computers, Cloud and provider records, External storage or IoT devices. Checklists are editable training aids. Review them before relying on any workflow.
 - **Optional features** are enforced by the host. When a module is off, its data stays in the database. The intake, custody, examination and report workflows remain available.
-- **Document storage** is organized by receipt year. Uploading the first document creates the associated case directory. The installer provisions this year and next year, and the app can prepare another receipt year on demand.
+- **Evidence folders** are organized by receipt year in the lab’s time zone. Saving a case with the manual folder reference blank creates its folder from the annual A1 template. The host prepares this year and next year at startup. A manager can [add or check a year](INSTALL.md#evidence-folders) such as 2028 before the first case comes in.
 - **Reports** use Liberation Sans for PDFs and request Arial for Word. The first build uses neutral report layouts. Supply your own fictional CV and glossary if testing those paths.
 
 ## Beta boundaries

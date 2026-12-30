@@ -1,10 +1,12 @@
 # Distribution notes
 
-## Beta 2
+## Beta 3
 
 This is a separate, fresh-install training edition. The application includes manual intake, evidence registration, custody, scope templates, acquisition and examination logs, bench notes, reporting, account administration and optional modules. It uses one local database and supports local or dedicated mounted file storage.
 
 The training build deliberately excludes organization-specific online intake and unattended jobs. It does not migrate or upgrade another installation. Never deploy it over an existing lab.
+
+Saving a case with a blank manual folder reference now prepares the A1 folder immediately. If that step fails, the case remains saved for a manager to retry. Managers can also [prepare and check another year](INSTALL.md#evidence-folders) under the same storage root. No additional application folder sits between an annual directory and its cases. Configure inherited rights for the host account on the receiving lab's dedicated training storage. The bundle includes no site-specific permission grant.
 
 ### Verification
 
@@ -19,7 +21,9 @@ python -I -B tests/smoke.py shared
 python -I -B tests/host.py
 ```
 
-These tests do not demonstrate compatibility with any particular NAS, real LAN trust, Docker Desktop, or local custody policy. The receiving environment needs its own checks in [BETA.md](BETA.md).
+The smoke tests also cover the local New Year boundary, template copying, storage failure, manager retry and incomplete upload recovery. To exercise the camera and PDF retry controls with synthetic input, run `node tests/photo_retry.cjs` with Node.js 20 or newer. Node.js is only needed for that test.
+
+The receiving environment needs its own checks for NAS compatibility, LAN trust, Docker Desktop and local custody policy. See [BETA.md](BETA.md).
 
 ### Publication review
 

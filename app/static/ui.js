@@ -19,6 +19,11 @@ if(ap){
   return Array.from(bytes,(v,i)=>([4,6,8,10].includes(i)?'-':'')+v.toString(16).padStart(2,'0')).join('');
  }
  const locked=()=>busy||Boolean(uncertain||confirmed);
+ window.addEventListener('beforeunload',event=>{
+  if(!pending)return;
+  event.preventDefault();
+  event.returnValue='';
+ });
  function say(text,error=false){
   msg.textContent=text;
   msg.classList.toggle('error-message',error);
@@ -88,7 +93,7 @@ if(ap){
   busy=true;
   reviewed=false;
   syncButtons();
-  say('Checking stored attachments…');
+  say((uncertain?.reason||'')+'Checking stored attachments…');
   try{
    const matches=await refresh();
    if(confirmed){
@@ -100,18 +105,24 @@ if(ap){
       (pending?' Review the next selected file.':''));
    }else if(uncertain){
     reviewed=true;
-    const finding=matches?'The gallery contains matching bytes. File details are open. ':
-     uncertain.hash?'No matching hash appears yet. A save may still complete. ':'Check file details in the gallery. ';
-    say(finding+'Check the name, source, category and time. Keep this selection to retry. Selecting the file again starts a new upload.',true);
+    const finding=matches?'A file matches. Check its name, source, category and time. If this is your save, choose Continue without resending. ':
+     uncertain.hash?'No match in the gallery yet. ':'Check the file details in the gallery. ';
+    say(uncertain.reason+finding+'Retry only after confirming the save did not complete. Use this selection. Selecting the file again starts a new upload.',true);
    }else say('Stored attachments refreshed.');
   }catch{
    if(confirmed)say('Save confirmed (ID '+confirmed.id+'). The gallery could not verify this record. Refresh the gallery. Do not upload again.',true);
-   else say('Could not refresh the gallery. Check the connection and sign-in, then try Refresh gallery again.'+
-    (uncertain?' Save status is unknown. Do not upload again.':''),true);
+   else say((uncertain?.reason||'')+'Could not refresh the gallery. Check the connection and sign-in, then use Refresh gallery.'+
+    (uncertain?' Do not upload again.':''),true);
   }finally{
    busy=false;
    syncButtons();
   }
+ }
+ async function checkUnconfirmed(hash,reason){
+  // Only a verified receipt can clear a selection. A gallery match by itself
+  // might be an earlier upload. Recheck once, never automatically resend.
+  uncertain={hash,reason:reason+' Keep this tab open. '};
+  await reconcile();
  }
  refreshButton.addEventListener('click',()=>{if(!busy)reconcile();});
  $('leave-attachment').addEventListener('click',()=>{
@@ -169,11 +180,20 @@ if(ap){
    const response=await fetch(ap.dataset.url,{
     method:'POST',credentials:'same-origin',redirect:'error',headers,body:pending,signal
    });
+   if(!response.ok&&response.headers.get('X-DFL-Storage')==='check'){
+    await checkUnconfirmed(hash,'Case storage needs attention. Ask a manager to check this case folder and its evidence year in another tab before retrying.');
+    return;
+   }
+   if(response.status===409||response.status===503){
+    await checkUnconfirmed(hash,response.status===409?
+     'Upload conflict. Check the submission status and any partial files with a manager.':
+     'The service could not confirm the save. Check for partial files with a manager.');
+    return;
+   }
    const rejection={
     400:'Check the selected format, category and filename.',
     403:'Check your sign-in and permissions.',
     404:'Check the submission and selected item.',
-    409:'Check submission status and storage before retrying. Preserve any partial files for review.',
     413:'Check the file size and the 100 MiB submission limit.',
     422:'The received file differs from your selection. Review the original before trying again.'
    }[response.status];
@@ -187,9 +207,7 @@ if(ap){
    await reconcile();
   }catch{
    if(started){
-    uncertain={hash};
-    reviewed=false;
-    say('Save status is unknown. Your selection is still here. Check your connection and sign-in, then use Refresh gallery before retrying.',true);
+    await checkUnconfirmed(hash,'Save status is unknown. A save may still complete.');
    }else say('The file or its details could not be read. Nothing was sent.',true);
   }finally{
    busy=false;

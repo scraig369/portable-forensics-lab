@@ -6,7 +6,7 @@ The [MIT license](LICENSE) covers the original Portable Forensics Lab code and d
 
 Liberation Sans Regular, Bold, Italic and Bold Italic are included unmodified under the SIL Open Font License 1.1. The [font copyright and license notice](app/report_templates/fallback/LICENSE.txt) accompanies the files. The Word templates request Arial from the reader's system.
 
-## Python packages in the Beta 2 bundle
+## Python packages in the Beta 3 bundle
 
 The [package list](requirements.txt) specifies versions. The [lock file](runtime.lock) pins the SHA-256 digest of each unmodified Linux x86-64 wheel. Each wheel is a ZIP archive. Open its .dist-info directory for METADATA and license files. The table summarizes the project licenses. The full upstream texts and bundled component notices in the archives govern.
 

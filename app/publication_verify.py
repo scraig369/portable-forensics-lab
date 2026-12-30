@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 def verify():
     result=health()
-    assert result['schema']==17 and result['version']=='0.1.0-beta.2'
+    assert result['schema']==17 and result['version']=='0.1.0-beta.3'
     assert {'/workspace/{rid}','/report-profile','/cases/{cid}/workspace','/workspace/{rid}/{action}'} <= {r.path for r in app.routes}
     b=BytesIO();Image.new('RGB',(660,340),'teal').save(b,'PNG')
     media={'sample':b.getvalue()}

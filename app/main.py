@@ -82,7 +82,11 @@ async def error(request,exc):
         from uuid import UUID
         try:back='/workspace/'+str(UUID(request.path_params['rid']))
         except (ValueError,KeyError,TypeError):pass
-    r=render('error.html',message=exc.detail,back=back);r.status_code=exc.status_code;return r
+    r=render('error.html',message=exc.detail,back=back)
+    r.status_code=exc.status_code
+    if (exc.headers or {}).get('X-DFL-Storage')=='check' and request.method=='POST' and request.url.path.endswith(('/photos','/documents')):
+        r.headers['X-DFL-Storage']='check'
+    return r
 @app.get('/health')
 def health():
     with DB() as db:
@@ -104,7 +108,7 @@ def health():
         from app.models import Publication, Edition, ProfileRevision, Illustration
         for model in (Publication, Edition, ProfileRevision, Illustration): db.execute(select(model).limit(0)).all()
         if db.scalar(select(SchemaVersion.version))!=17: raise HTTPException(503,'Database schema not ready')
-    return {'status':'ok','phase':'3','version':'0.1.0-beta.2','schema':17}
+    return {'status':'ok','phase':'3','version':'0.1.0-beta.3','schema':17}
 @app.get('/login')
 def login_page():
     token=secrets.token_urlsafe(32);r=render('login.html',csrf=token);cookie(r,PRE,token,600);return r
@@ -357,11 +361,53 @@ def admin(request: Request):
         return render('admin.html', u=u, s=s, active='Administration', page='home')
 
 
+def installation_page(u,s,*,result=None,code=200):
+    from app.year import available_years
+    try:
+        years=available_years()
+    except HTTPException:
+        years=None
+    proposed=now().astimezone(EASTERN).year
+    while years and proposed in years and proposed<9999:
+        proposed+=1
+    response=render('site.html',u=u,s=s,active='Administration',years=years,
+                    proposed=proposed,year_result=result,failed=code!=200)
+    response.status_code=code
+    return response
+
 @app.get('/admin/operations')
 def site_details(request: Request):
     with DB() as db:
         u,s=auth(db,request,manager=True)
-        return render('site.html',u=u,s=s,active='Administration')
+        return installation_page(u,s)
+
+@app.post('/admin/operations/evidence')
+async def prepare_evidence_year(request:Request):
+    from app import storage
+    from app.year import prepare_year
+    from starlette.concurrency import run_in_threadpool
+    with DB() as db:
+        u,s=auth(db,request,manager=True)
+        f=await form(request,s)
+        def number(key):
+            values=f.getlist(key)
+            if key=='copy_from' and values in ([],['']):
+                return None
+            value=str(values[0]) if len(values)==1 else ''
+            if len(value)!=4 or not value.isascii() or not value.isdigit() or int(value)<1900:
+                raise HTTPException(400,'Enter one four-digit year from 1900 to 9999.')
+            return int(value)
+        year,source=number('year'),number('copy_from')
+        try:
+            await run_in_threadpool(prepare_year,storage.root(),year,copy_from=source)
+        except HTTPException as exc:
+            audit(db,u,'evidence_year_check_failed','evidence_year',str(year),
+                  {'copy_from':source,'status':exc.status_code})
+            db.commit()
+            return installation_page(u,s,result=f'{year} check failed. {exc.detail}',code=exc.status_code)
+        audit(db,u,'evidence_year_checked','evidence_year',str(year),{'copy_from':source})
+        db.commit()
+        return installation_page(u,s,result=f'{year} Evidence Files passed. The app copied the template into a temporary case, saved and read back files in all four intake locations, then removed the check files.')
 
 @app.get('/brand.webp')
 def brand_image():
@@ -672,6 +718,23 @@ def case_form_page(db,u,s,c=None,f=None,message=None,code=200,stale=False,online
 def case_new(request:Request):
     with DB() as db:
         u,s=auth(db,request);return case_form_page(db,u,s)
+
+def prepare_saved_case(request,case_id,actor_id):
+    """Only create evidence storage for a committed case, in its own transaction."""
+    try:
+        from app.storage import case_folder
+        with DB() as db:
+            u,_=auth(db,request,touch=False)
+            c=get_case(db,case_id,True)
+            if u.id==actor_id and c.status=='Active' and not c.nas_folder:
+                case_folder(db,c,u)
+                db.commit()
+    except Exception as exc:
+        # Never redirect a saved case back to the create form or log its contents.
+        # The case page reports the missing binding and offers a guarded retry.
+        import logging
+        logging.getLogger(__name__).warning('Case saved. Evidence folder pending (%s).',type(exc).__name__)
+
 @app.post('/cases/new')
 async def case_create(request:Request):
     with DB() as db:
@@ -683,7 +746,27 @@ async def case_create(request:Request):
             db.rollback();return case_form_page(db,u,s,f=f,message=exc.detail,code=exc.status_code)
         except IntegrityError:
             db.rollback();return case_form_page(db,u,s,f=f,message='Duplicate agency case number or invalid reference',code=409)
-        return redirect('/cases/'+c.id)
+        case_id,actor_id=c.id,u.id
+    prepare_saved_case(request,case_id,actor_id)
+    return redirect('/cases/'+case_id)
+
+@app.post('/cases/{id}/prepare-folder')
+async def retry_case_folder(id:str,request:Request):
+    from app.storage import case_folder
+    with DB() as db:
+        u,s=auth(db,request,manager=True)
+        f=await form(request,s)
+        c=get_case(db,id,True)
+        revision=str(f.get('revision',''))
+        if len(f.getlist('revision'))!=1 or not revision.isascii() or not hmac.compare_digest(revision,case_revision(c,current_profile(db,id))):
+            raise HTTPException(409,'The case changed. Reopen it and check its details before retrying folder setup.')
+        if c.nas_folder or c.status not in ('Active','On Hold'):
+            raise HTTPException(409,'Only active or on-hold cases without a manual folder reference can use automatic setup.')
+        # Recheck history and ownership even if another request already succeeded.
+        case_folder(db,c,u)
+        db.commit()
+    return redirect('/cases/'+id)
+
 @app.get('/cases/{id}')
 def case_detail(id:str,request:Request):
     with DB() as db:

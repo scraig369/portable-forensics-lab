@@ -301,7 +301,7 @@ def application(site):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Portable Forensics Lab • Beta 2")
+    parser = argparse.ArgumentParser(description="Portable Forensics Lab • Beta 3")
     parser.add_argument("action", choices=("setup", "settings", "serve", "check"))
     args = parser.parse_args()
     os.umask(0o077)

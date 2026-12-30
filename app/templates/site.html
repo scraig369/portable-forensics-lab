@@ -7,7 +7,7 @@
         <img src="/brand.webp" width="60" height="60" alt="Laboratory logo">
         <div><h2>{{ lab.name }}</h2><p>{{ lab.parent_agency }} · {{ lab.code }}</p></div>
     </div>
-    <p>Portable Forensics Lab · Beta 2 · Training records only</p>
+    <p>Portable Forensics Lab · Beta 3 · Training records only</p>
     <p>Times use {{ lab.timezone }}. Case folders follow the evidence receipt year.</p>
     <p>Acquisition workstations · {{ lab.stations|join(', ') }}</p>
 </section>
@@ -15,6 +15,35 @@
     <h2>Storage and access</h2>
     <p>{{ {'solo':'This computer stores the database and the case files.', 'nas':'This computer stores the database. Case files use a dedicated mounted directory.', 'shared':'One HTTPS host serves browser workstations. Case files use a dedicated mounted directory.'}[lab.mode] }}</p>
     <p>Keep the database on the host. The lab is responsible for backups of both locations.</p>
+</section>
+<section class="panel">
+    <h2 id="evidence-folders">Evidence folders</h2>
+    {% if year_result %}
+    <p class="{{ 'warning' if failed else 'notice' }}" role="{{ 'alert' if failed else 'status' }}"><strong>{{ year_result }}</strong></p>
+    {% endif %}
+    {% if years is none %}
+    <p class="warning" role="alert">The evidence location is unavailable. Ask the host operator to verify the mount and its storage identity.</p>
+    {% else %}
+    <p>Years found on this mount · <strong>{{ years|join(', ') if years else 'None' }}</strong></p>
+    <p>The host prepares the current and next year at startup. Add another year here or let the first case for that year create it. Each case goes directly inside its receipt year. Existing cases stay in place.</p>
+    <form method="post" action="/admin/operations/evidence#evidence-folders">
+        <input type="hidden" name="csrf" value="{{ s.csrf }}">
+        <div class="row">
+            <label>Year <input required type="number" name="year" min="1900" max="9999" step="1" value="{{ proposed }}"></label>
+            <label>Copy template from
+                <select name="copy_from">
+                    <option value="">Standard empty layout</option>
+                    {% for year in years|reverse %}<option value="{{ year }}">{{ year }} Evidence Files</option>{% endfor %}
+                </select>
+            </label>
+            <button class="primary" type="submit">Prepare and check year</button>
+        </div>
+    </form>
+    <p>For a new or empty year, choose the standard layout or copy only another year's <strong>a_1_template</strong> and its reference files. To check an existing template, leave the standard option selected. The check preserves templates and case files.</p>
+    {% endif %}
+    {% if failed %}
+    <p>Keep any partial files for review. If writes failed, check that the app can create, write, link, read and remove its own temporary files inside newly created subfolders. Recheck the year before retrying folder setup on the saved case.</p>
+    {% endif %}
 </section>
 <section class="panel">
     <h2>Features</h2>

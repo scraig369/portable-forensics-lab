@@ -1,4 +1,4 @@
-# Portable Forensics Lab | Beta 2 instruction manual
+# Portable Forensics Lab | Beta 3 instruction manual
 
 ## 1. Choose a host and download the kit
 
@@ -16,10 +16,10 @@ Keep the chosen mode and launcher for the life of the test. Docker modes share a
 
 ### Get the release
 
-1. Open the public repository and select **Releases**, then **v0.1.0-beta.2**. Download the file ending in **-bundled.zip** and its matching **.sha256** file. GitHub's automatic source archives omit the package files.
+1. Obtain the **0.1.0-beta.3** kit and matching **.sha256** file from the pilot coordinator. Choose the file ending in **-bundled.zip**. GitHub’s automatic source archives omit the package files.
 2. In PowerShell, open the download folder and run the command below. Compare all 64 characters of the hash with the first value in the checksum file. If they differ, download a fresh copy and check again.
 
-    Get-FileHash .\Portable-Forensics-Lab-0.1.0-beta.2-bundled.zip -Algorithm SHA256
+    Get-FileHash .\Portable-Forensics-Lab-0.1.0-beta.3-bundled.zip -Algorithm SHA256
 
 3. Use **Extract All** into a new local directory. Open the folder containing **Start-Lab.cmd**. Keep the **wheels**, **app** and **private** folders in place. On Linux, use sha256sum -c with the checksum filename before extracting.
 
@@ -34,7 +34,7 @@ Solo users can proceed to page 3. The host operator completes these steps before
 ### Modes 2 and 3 · Dedicated mounted folder
 
 1. Mount the share on the host using the lab's normal procedure. Create a new empty subfolder for this pilot. A storage-only NAS needs a separate application host.
-2. Give the host process permission to create, read and sync files and directories there. Docker uses UID and GID 10001. Native Linux uses the operator's account. Verify Docker can see the mount. A mapped Windows drive may be invisible to Docker.
+2. The host needs to create directories, write, read, link and sync files, and remove temporary files and folders. Ensure new subfolders inherit these rights. Docker uses UID and GID 10001. Native Linux uses the operator’s account. Verify Docker can see the mount.
 3. For Docker, copy **example.env** to **.env** beside compose.yaml. Show filename extensions and check the name ends in .env. Set PFL_NAS_PATH to the absolute path visible to the Docker engine. Mode 2 needs only that setting.
 4. At setup, the host checks file identity, hard links, sync and readback. If these fail, preserve the failed directory and use a compatible mount for a fresh test. Keep the database on local host storage.
 
@@ -93,7 +93,7 @@ The wizard runs on the host. Press Enter to accept a displayed default. Choose t
 
 ### Verify the installation
 
-Sign in as manager. Open **Administration → Installation details**. Confirm the logo, lab name, mode, time zone, stations and features. Check that the correct modules appear in the sidebar.
+Sign in as manager. Open **Administration → Installation details**. Confirm the logo, lab name, mode, time zone, stations and features. Under **Evidence folders**, check the practice receipt year using the steps on page 8.
 
 ### Add an examiner
 
@@ -110,8 +110,8 @@ Prepare two harmless PDFs and a test image. Use fictional information for every 
 ### Intake and custody
 
 1. As manager, review agencies, selection lists and legal scope templates in **Administration**. Duplicate the Computers template and revise a training category. Keeping the name creates another version.
-2. Go to **Cases & Evidence → Create case**. Use PRACTICE-01 as the incident. Choose the training agency, case type and examiner. Leave the manual folder reference blank. Confirm the examiner can open the assignment.
-3. Open the case and start an evidence submission. Add one fictional device. Attach the practice consent PDF and incident report in their respective document categories. Open each file to check the upload.
+2. Go to **Cases & Evidence → Create case**. Use PRACTICE-01 as the incident. Choose the training agency, case type and examiner. Leave the manual folder reference blank. Save, then expand **Additional case details** to confirm the case folder. If setup is pending, follow page 8.
+3. Start an evidence submission. Add a fictional physical device. Select its photo count under **Photography** and save a test image as described on page 8. Attach a practice consent PDF and incident report in their respective categories. Open each to check the upload.
 4. Review scope, inventory and receipt prompts. Enter fictional participants and locations. If enabled, rehearse both typed signatures. Check **Cases & Evidence → Chain of Custody** and inspect the receipt.
 
 ### Examination and reporting
@@ -122,7 +122,7 @@ Prepare two harmless PDFs and a test image. Use fictional information for every 
 
 ### Acceptance check
 
-Restart the host. Reopen the case and both PDFs. Check the saved note, custody history and examiner access. On mounted storage compare retrieved files with the originals. On a shared site try simultaneous edits to a disposable record and check for lost changes. Record results using BETA.md.
+Restart the host. Reopen the case, intake photo and both PDFs. Check the saved note, custody history and examiner access. On mounted storage compare retrieved files with the originals. On a shared site try simultaneous edits to a disposable record. Record results using BETA.md.
 
 ## 6. Stop, recover and troubleshoot
 
@@ -154,7 +154,7 @@ Keep a matched backup of local state and case files before testing recovery. The
 
 ## 7. Use a Microsoft Forms response
 
-Beta 2 uses manual intake. A staff member reviews each response and enters the accepted information. Submitting a form does not create a case or record custody. There is no Forms connection setting, automatic import or synchronization in this version.
+Beta 3 uses manual intake. A staff member reviews each response and enters the accepted information. Submitting a form does not create a case or record custody. Saving the accepted case in the app with a blank manual folder reference starts folder setup.
 
 ### Prepare one fictional request
 
@@ -172,3 +172,25 @@ Use a mock response for training. If you have a separate test form, open it in M
 Revisit the same response and repeat the search. Verify that the saved case can be located and that you created only one record. If the form changes, review the correction manually against the existing record.
 
 For response navigation, see Microsoft Support's [Check and share your form results](https://support.microsoft.com/en-us/forms/check-and-share-your-form-results).
+
+## 8. Prepare a year and save a photo
+
+The host prepares the current and next years at startup. It can prepare another year when you save a case. The receipt date in the lab’s time zone determines the year. Existing case folders stay in place.
+
+### Add a year in advance
+
+1. Sign in as a manager. Open **Administration → Installation details → Evidence folders**. Enter a year from 1900 to 9999, such as **2028**.
+2. Leave **Copy template from** at **Standard empty layout** for the usual folder structure. To reuse practice reference files, select a verified year such as 2027 while the destination is new or empty, before automatic setup. Only the **a_1_template** contents carry over.
+3. Select **Prepare and check year**. Wait for confirmation before adding files. To recheck an existing year, leave the default selection. The check preserves its template and cases.
+4. Look for **2028 Evidence Files** beside the earlier years. Each case goes directly inside its year beside **a_1_template**. Keep the same mount.
+
+### If the case says “Evidence folder pending”
+
+Keep the saved case. Ask the host operator to check the mount and permissions inside new subfolders. Preserve partial files. Have the manager check the year, reopen the same case and select **Retry folder setup**. Confirm the path under **Additional case details → Case folder**. Never submit the case again to fix a folder.
+
+### Photograph a practice item
+
+1. In the submission, select the item’s **photo count**. Select **Start / switch camera**, then **Capture photograph**, or select a harmless JPEG or PNG. Check the preview and choose a category such as **Front**.
+2. Select **Save photograph** once. Wait for gallery verification. The original goes under **3_Reports → Attachment_C-Case_Media_Exhibits → Device Photos**.
+3. If the save is uncertain, the app checks the gallery once. Keep the tab and selection open. For a storage warning, ask a manager to check the case folder and year in another tab. Use **Refresh gallery** in the original tab. Check the name, source, category and time. For an existing match, choose **Continue without resending** if offered. Never resend a confirmed save.
+4. Only after verifying the original is missing and resolving any storage issue, select **I checked the gallery. Enable retry**. Save the same selection once. Reselecting the image starts a new upload.

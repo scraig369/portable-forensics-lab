@@ -2,7 +2,7 @@
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
 echo.
-echo   PORTABLE FORENSICS LAB     Beta 2
+echo   PORTABLE FORENSICS LAB     Beta 3
 echo   Fictional records only
 echo.
 docker compose version >nul 2>&1

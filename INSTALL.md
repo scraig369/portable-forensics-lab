@@ -12,11 +12,27 @@ The **nas** and **shared** modes need a dedicated, empty folder on a mounted fil
 
 1. On the host, mount the share using your lab's approved mechanism. For a NAS that also hosts the container, choose a dedicated local directory there. Supply no share passwords in the app settings.
 2. Create a fresh empty subfolder just for the beta. Keep its parent mount active before starting the app. Do not use the root of an existing evidence share. The Docker engine must be able to see the folder. An ordinary mapped Windows drive may be invisible inside the engine.
-3. Allow the host service to create, read and sync files and directories in that folder. The container runs as UID and GID 10001. The native host runs as your Linux user. Keep access restricted to the people and processes participating in this beta.
+3. Give the host process access inside the dedicated training folder and its descendants. It must create directories, read and write files, sync changes, create hard links and remove temporary files and directories at every level. Check inheritance on new subfolders. The container runs as UID and GID 10001. Native Linux uses the operator’s account. Limit permissions to the training area. The app does not edit NAS permissions.
 4. The app tests hard links, file identity, directory sync and readback. Many network shares and Windows drive mounts have different semantics. Use a compatible POSIX mount or keep files on a Linux NAS host if the test stops. An interrupted test may leave a uniquely named probe directory. Preserve any partial installation and diagnose the failed operation before trying another fresh directory.
 5. Docker users should copy `example.env` to `.env` in the extracted folder and edit `PFL_NAS_PATH` to the absolute path the Docker engine can bind. For mode 2, that is the only field used. Native Linux users set the equivalent environment variable in the host shell.
 
 Keep the database on a persistent **local** volume. A missing or changed storage marker stops access. Restore the correct mount. Never copy a marker to an unrelated directory, remove the check or initialize over the old files.
+
+## Evidence folders
+
+The host prepares the current and following years at startup using the configured time zone. A case received in another year can also trigger setup. To prepare a separate year in advance or check the actual share after a permission change, sign in as a manager.
+
+1. Open **Administration → Installation details → Evidence folders**.
+2. Enter a year from **1900** to **9999**, for example **2028**. Leave **Copy template from** at **Standard empty layout** to use the normal structure or check an existing year. To carry over a verified template, choose it while the target year is still new or empty, before automatic setup creates the standard layout. Review the source first. Only the contents of `a_1_template`, including any lab-supplied files, carry over. Existing templates and sibling case folders stay unchanged.
+3. Choose **Prepare and check year**. Wait for confirmation. The check copies the template into a temporary case folder and tests the locations for photos, legal process, incident reports and other supporting documents. It creates no case record.
+4. Confirm that the new year is alongside the previous one. For example, `2028 Evidence Files` contains `a_1_template` and each new case folder directly beneath the year. Keep the same storage root. Do not change `PFL_NAS_PATH` or move earlier cases to add a year.
+5. Repeat the check after any mount or permission change. Being able to create a folder alone does not establish that the service can save a photo inside it.
+
+**If the check fails**, preserve partial folders. Confirm the right volume is mounted and the host account can write in newly created subdirectories. Have the operator correct inheritance or restore the verified template, then check the year again. Never create ownership markers by hand, merge an unknown folder or discard an existing case. For a saved case showing a pending folder warning, return to that same case as manager and choose **Retry folder setup**. Confirm the assignment under **Additional case details → Case folder** before attaching files.
+
+An interrupted template installation can leave a hidden `.pfl-year-incomplete` marker and block startup. Stop the host and preserve the entire affected year. Have the storage operator confirm that no case data or case associations exist for that year before setting the incomplete year aside intact and retrying with an empty destination. If there are existing cases, restore a matched backup instead. Never remove the marker to force an incomplete template into use.
+
+If a photo or PDF is on disk but missing from the gallery, stop retrying. Preserve the original and any partial files. Have the operator compare the case folder with the app's attachment and audit records. The app blocks another upload into a folder with an unregistered app file.
 
 ## Shared HTTPS
 

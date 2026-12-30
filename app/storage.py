@@ -13,7 +13,7 @@ REPORT='2_Admin_Documents/2_Incident_Reports'
 OTHER='2_Admin_Documents'
 REQUIRED=['1_Acquisitions',LEGAL,REPORT,'2_Admin_Documents/3_Glossary','2_Admin_Documents/4_Examiner_CV','3_Reports/Attachment_A-Forensic_Findings','3_Reports/Attachment_B-Supplemental_Reports',PHOTO,'4_Tool_Case_Files']
 MARKER='.dfl-case-id'
-def fail(message): raise HTTPException(409,message)
+def fail(message): raise HTTPException(409,message,headers={'X-DFL-Storage':'check'})
 ROOT_MARKER='.dfl-storage-id'
 
 
@@ -102,7 +102,8 @@ def guarded(operation):
         except artifacts.UnsafeArtifact:
             fail('Storage integrity check failed. Preserve all files for review.')
         except OSError:
-            raise HTTPException(503, 'Storage operation interrupted. Check history and preserve partial files for review.') from None
+            raise HTTPException(503, 'Storage operation interrupted. Check history and preserve partial files for review.',
+                                headers={'X-DFL-Storage':'check'}) from None
     return run
 
 
@@ -254,7 +255,7 @@ def _child_directory(parent,name,observed):
         os.close(fd)
 
 
-def _template_pair(src,dst,*,copy,marked):
+def _template_pair(src,dst,*,copy,marked,record=None,relative=Path()):
     """Compare the entire unbound tree. Never traverse an unexpected subtree."""
     source_before=artifacts.fingerprint(os.fstat(src))
     dest_before=artifacts.fingerprint(os.fstat(dst))
@@ -269,9 +270,11 @@ def _template_pair(src,dst,*,copy,marked):
         if stat.S_ISDIR(meta.st_mode):
             if copy:
                 os.mkdir(name,0o750,dir_fd=dst)
+                if record:
+                    record(relative/name,_entry(dst,name),None)
             with (_child_directory(src,name,meta) as source,
                   _child_directory(dst,name,_entry(dst,name)) as target):
-                _template_pair(source,target,copy=copy,marked=False)
+                _template_pair(source,target,copy=copy,marked=False,record=record,relative=relative/name)
             continue
         artifacts.require_regular(meta)
         digest=(_copy_file(src,dst,name,meta) if copy
@@ -280,6 +283,8 @@ def _template_pair(src,dst,*,copy,marked):
         if (target.st_size!=meta.st_size
                 or artifacts.hash_file(name,parent=dst,observed=target)!=digest):
             fail('Case template content mismatch. Preserve the folder for review.')
+        if copy and record:
+            record(relative/name,target,digest)
     if (source_before!=artifacts.fingerprint(os.fstat(src)) or set(os.listdir(dst))!=expected
             or (not copy and dest_before!=artifacts.fingerprint(os.fstat(dst)))):
         fail('Directory changed during case setup')
@@ -288,6 +293,7 @@ def _template_pair(src,dst,*,copy,marked):
 
 
 def verify_template(t):
+    from app.retained import managed
     if not t.is_dir() or t.is_symlink():fail('Annual case template is missing')
     def unreadable(_):
         fail('Unreadable template directory')
@@ -298,28 +304,53 @@ def verify_template(t):
                 fail('Unexpected ownership marker in template')
             if path.is_symlink() or not (path.is_dir() or path.is_file() and path.stat().st_nlink==1):
                 fail('Unsafe template entry')
+            if managed(path.relative_to(t)):
+                fail('A case-specific filename was found in the template. Review the template before copying.')
     for d in REQUIRED:
         if not safe_path(t,d).is_dir():fail('Case template is missing required directories')
 
-def _prepare_folder(annual,template,folder,case_id):
+@contextmanager
+def _empty_on_failure(parent,folder,created):
+    """Leave no blank case after a first-write failure. Preserve every nonempty directory."""
+    identity=_entry(parent,folder.name)
+    try:
+        yield identity
+    except Exception:
+        if created:
+            try:
+                _same_directory(parent,folder.parent)
+                if os.path.samestat(identity,_entry(parent,folder.name)):
+                    os.rmdir(folder.name,dir_fd=parent)  # Only an empty directory can succeed.
+                    sync_directory(parent)
+            except OSError:
+                pass
+        raise
+
+
+def _prepare_folder(annual,template,folder,case_id,*,record=None):
     """Only a complete, otherwise untouched copy may recover a failed binding."""
     with _directory(annual) as parent:
         try:
             os.mkdir(folder.name,0o750,dir_fd=parent)
         except FileExistsError:
-            if not owned(folder,case_id):
+            if record or not owned(folder,case_id):
                 fail('Case folder already exists. Administrator review required.')
             created=False
         else:
             created=True
+            if record:
+                record(Path(),_entry(parent,folder.name),None)
         _same_directory(parent,annual)
-        with (_child_directory(parent,folder.name,_entry(parent,folder.name)) as current,
+        with (_empty_on_failure(parent,folder,created and record is None) as identity,
+              _child_directory(parent,folder.name,identity) as current,
               _directory(template) as source):
             if created:
-                _template_pair(source,current,copy=True,marked=False)
+                _template_pair(source,current,copy=True,marked=False,record=record)
                 sync_directory(parent)
                 _same_directory(current,folder)
                 publish_new(folder,[MARKER],case_id.encode('utf-8'),'ownership')
+                if record:
+                    record(Path(MARKER),_entry(current,MARKER),hashlib.sha256(case_id.encode()).hexdigest())
             # Missing records after a first upload may leave a valid marker
             # alongside an unregistered file. Do not reclaim that folder.
             _template_pair(source,current,copy=False,marked=True)
@@ -340,15 +371,14 @@ def case_folder(db,c,u):
         folder=safe_path(r,binding.relative_path)
         if not owned(folder,c.id):fail('Case storage missing or ownership marker mismatch')
         return folder
-    if c.nas_folder:fail('Existing manual Manual folder reference requires administrator association; no automatic merge')
+    if c.nas_folder:fail('Existing manual folder reference requires administrator association. No automatic merge.')
     a=db.get(Agency,c.agency_id);typ=db.get(Lookup,c.case_type_id)
     prefix=LAB.get('folder_prefixes',{}).get(a.name) or a.abbreviation or re.sub(r'[^A-Za-z0-9]','',a.name)
     suffix=LAB.get('folder_suffixes',{}).get(typ.label) or re.sub(r'[^A-Za-z0-9]','',typ.label)
     year=utc(c.received).astimezone(EASTERN).year
     from app.year import prepare_year
-    prepare_year(r, year)
-    annual=safe_path(r,f'{year} Evidence Files');template=safe_path(annual,'a_1_template')
-    verify_template(template)
+    template=prepare_year(r, year)
+    annual=template.parent
     name='_'.join(slug(v) for v in (prefix,c.incident_number,suffix))
     if len(name.encode('utf8'))>143:fail('Case folder name exceeds 143 bytes on encrypted storage. Review the incident number and agency abbreviation.')
     folder=safe_path(annual,name)
@@ -383,9 +413,21 @@ def put(db,c,u,item,description,media,data,submission=None):
         ordered=db.scalars(select(EvidenceSubmission.id).where(EvidenceSubmission.case_id==c.id).order_by(EvidenceSubmission.created,EvidenceSubmission.id)).all()
         prefix=f'Submission_{ordered.index(submission.id)+1:03d}_{desc}_'
         floor=db.scalar(select(func.count()).select_from(IntakeAttachment).where(IntakeAttachment.submission_id==submission.id,IntakeAttachment.kind=='document',IntakeAttachment.description==description)) or 0
-    # Advance past existing friendly names, regardless of suffix or capitalization.
+    # A publish can succeed just before a transaction fails. Do not assign a
+    # second friendly name on a retry if the first file lacks a receipt.
+    from app.retained import managed
+    recorded=set(db.scalars(select(IntakeAttachment.relative_path).join(EvidenceSubmission)
+                            .where(EvidenceSubmission.case_id==c.id)))
+    base=folder.parent.parent
     pattern=re.compile(r'^'+re.escape(prefix)+r'(\d+)(?:_|\.)',re.IGNORECASE)
-    maximum=max([floor]+[int(m.group(1)) for x in dest.iterdir() if (m:=pattern.match(x.name))])
+    maximum=floor
+    with _directory(dest) as parent:
+        for name in os.listdir(parent):
+            if artifacts.staging(name) or (managed(Path(category)/name)
+                    and (dest/name).relative_to(base).as_posix() not in recorded):
+                fail('Unconfirmed attachment found. Preserve the file and review its receipt before retrying.')
+            if m:=pattern.match(name):
+                maximum=max(maximum,int(m.group(1)))
     names=(f'{prefix}{seq:03d}'+(f'_{desc}' if item else '')+'.'+ext
            for seq in range(maximum+1,maximum+1001))
     path=publish_new(dest,names,data,'intake')
